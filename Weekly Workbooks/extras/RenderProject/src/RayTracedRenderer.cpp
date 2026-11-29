@@ -1,6 +1,7 @@
 #include "RayTracedRenderer.h"
 #include "utilityFunctions.h"
 #include <Colour.h>
+#include <complex>
 #include <map>
 #include <vector>
 
@@ -14,9 +15,13 @@
 
 class DrawingWindow;
 
+
+//load sphere triangles in seperate function, offset it and append to triangles function.
+// vec3 offset(-0.3f, 0.5f, -0.2f);   // adjust by eye
+
 void RayTracedRenderer::draw(DrawingWindow &window) {
 	window.clearPixels(); //--> this empties the screen.
-	glm::mat3 rotationMatrix = utilityFunctions::panMatrix(0.01);
+	glm::mat3 rotationMatrix = utilityFunctions::panMatrix(0.05);
 
 	if (orbit == true) {
 		glm::vec3 centreOfScene(0.0,0.0,0.0);
@@ -28,7 +33,7 @@ void RayTracedRenderer::draw(DrawingWindow &window) {
 
 	for (int x = 0; x < window.width; x++) {
 		for (int y = 0; y < window.height; y++) {
-			glm::vec3 rayDirection = transposePlaneCoordsToRay(glm::vec3(x, y, focalLength),160.0);
+			glm::vec3 rayDirection = transposePlaneCoordsToRay(glm::vec3(x, y, focalLength), 160.0);
 
 			// intersection point --> 3d point in world where intersection took place. check if this intersects with light
 			RayTriangleIntersection intersection = getClosestIntersection(rayDirection, cameraPosition, triangles);
@@ -36,15 +41,26 @@ void RayTracedRenderer::draw(DrawingWindow &window) {
 			if (intersection.distanceFromCamera != -1.0) {
 				Colour intersectionColour;
 				float minBrightness = 0.2;
-				float diffuse = diffuseLighting(lightPosition, intersection);
-				double specular = specularLighting(lightPosition, intersection, rayDirection);
-				float brightnessFloat = fmax(diffuse,specular);
-				brightnessFloat = fmax(brightnessFloat,minBrightness);
-				glm::vec3 brightness = gourardShading(lightPosition, intersection);
+				float diffuse = diffuseLighting(lightPosition, intersection.intersectionPoint, intersection.intersectedTriangle.normal);
+				double specular = specularLighting(lightPosition, intersection.intersectionPoint, rayDirection, intersection.intersectedTriangle.normal);
+				float brightness = fmax(diffuse,specular);
+				brightness = fmax(brightness,minBrightness);
 
-				if (hardShadows) intersectionColour = castHardShadows(lightPosition, intersection, brightnessFloat, minBrightness,intersectionColour);
-				else intersectionColour = Colour(intersection.intersectedTriangle.colour.red*brightness.x,
-						intersection.intersectedTriangle.colour.green*brightness.y, intersection.intersectedTriangle.colour.blue*brightness.z);
+				if (gourardShade) { // shading should only apply to sphere. if intersected triangle . shaded = true apply this.
+					float brightnessFloat= gourardShading(lightPosition, intersection);
+					brightness = fmax(brightnessFloat,specular);
+					brightness = fmax(brightnessFloat,minBrightness);
+				}
+
+				if (phongShade) {
+					float brightnessFloat = phongShading(lightPosition, intersection);
+					brightness = fmax(brightnessFloat,specular);
+					brightness = fmax(brightnessFloat,minBrightness);
+				}
+
+				if (hardShadows) intersectionColour = castHardShadows(lightPosition, intersection, brightness, minBrightness,intersectionColour);
+				else intersectionColour = Colour(intersection.intersectedTriangle.colour.red*brightness,
+						intersection.intersectedTriangle.colour.green*brightness, intersection.intersectedTriangle.colour.blue*brightness);
 
 				uint32_t intersectColour = utilityFunctions::convertColourToUint32(intersectionColour);
 				window.setPixelColour(x, y, intersectColour);
@@ -54,36 +70,41 @@ void RayTracedRenderer::draw(DrawingWindow &window) {
 }
 
 
-void RayTracedRenderer::phongShading(glm::vec3 lightPosition, RayTriangleIntersection intersection) {
-	std::vector<glm::vec3> vertexNormals = utilityFunctions::normaliseNormals(intersection.intersectedTriangle.vertexNormals);
+float RayTracedRenderer::phongShading(glm::vec3 lightPosition, RayTriangleIntersection intersection) {
 
-   glm::vec3 barycentricNormal = (vertexNormals[0]*intersection.w, vertexNormals[1]*intersection.u, vertexNormals[2]*intersection.v);
+   glm::vec3 barycentricNormal = (intersection.intersectedTriangle.vertexNormals[0]*intersection.w + intersection.intersectedTriangle.vertexNormals[1]*intersection.u +
+   intersection.intersectedTriangle.vertexNormals[2]*intersection.v);
 
+	barycentricNormal = glm::normalize(barycentricNormal);
 
+   float brightness = diffuseLighting(lightPosition, intersection.intersectionPoint, barycentricNormal);
 
+	return brightness;
 }
 
-glm::vec3 RayTracedRenderer::gourardShading(glm::vec3 lightPosition, RayTriangleIntersection intersection) {
-	std::vector<glm::vec3> vertexNormals = utilityFunctions::normaliseNormals(intersection.intersectedTriangle.vertexNormals);
-
+float RayTracedRenderer::gourardShading(glm::vec3 lightPosition, RayTriangleIntersection intersection) {
 
 	std::vector<float> vertexIllumination;
-	for (int i = 0; i < vertexNormals.size(); i++ ) {
-		float angle = diffuseLighting(lightPosition, intersection);
-		vertexIllumination.push_back(angle);
+	for (int i = 0; i < intersection.intersectedTriangle.vertexNormals.size(); i++ ) {
+		float brightness = getPointBrightness(lightPosition, intersection.intersectedTriangle.vertices[i]);
+		float angle = getAngleOfIncidence(lightPosition, intersection.intersectedTriangle.vertices[i], intersection.intersectedTriangle.vertexNormals[i]);
+		// brightness *= fmax(angle,0.2f);
+		// std::cout << angle << std::endl;
+
+		if (angle > 0) brightness *= angle;
+		vertexIllumination.push_back(brightness);
 	}
-	// in barycentric coordinates the area opposite the point tells us what point to multiply which weight by.
 
-	//std::cout << vertexIllumination[0] <<vertexIllumination[1]<<vertexIllumination[2] << std::endl;
+	// std::cout << vertexIllumination[0] << vertexIllumination[1]<< vertexIllumination[2] <<std::endl;
 
-	glm::vec3 barycentricIllumination = glm::vec3(vertexIllumination[0]*intersection.w ,vertexIllumination[1]*intersection.u ,vertexIllumination[2]*intersection.v);
-	barycentricIllumination = glm::normalize(barycentricIllumination);
+	float barycentricIllumination = (vertexIllumination[0]*intersection.w +vertexIllumination[1]*intersection.u +vertexIllumination[2]*intersection.v);
+
 	return barycentricIllumination;
 }
 
 
-float RayTracedRenderer::getPointBrightness(glm::vec3 lightPosition, RayTriangleIntersection intersection) {
-	float distanceFromLight = glm::length(lightPosition-intersection.intersectionPoint); // this is r.
+float RayTracedRenderer::getPointBrightness(glm::vec3 lightPosition, glm::vec3 intersectionPoint) {
+	float distanceFromLight = glm::length(lightPosition-intersectionPoint); // this is r.
 	float maxIntensity = 16.0; //varies the strength of the light... can change how much of the room you can see with this.
     float brightness = maxIntensity/(4*PI*distanceFromLight*distanceFromLight); // 1/4pi because max intensity/brightness is 1.
 	if (brightness > 1.0) { return 1.0; }
@@ -93,9 +114,10 @@ float RayTracedRenderer::getPointBrightness(glm::vec3 lightPosition, RayTriangle
 	return brightness;
 }
 
-float RayTracedRenderer::getAngleOfIncidence(glm::vec3 lightPosition, RayTriangleIntersection intersection, glm::vec3 normal) {
-    glm::vec3 vectorToLight = glm::normalize(-(lightPosition-intersection.intersectionPoint));
-	float angle = glm::dot(normal, vectorToLight);
+float RayTracedRenderer::getAngleOfIncidence(glm::vec3 lightPosition, glm::vec3 intersectionPoint, glm::vec3 normal) {
+    glm::vec3 vectorToLight = glm::normalize(-(lightPosition-intersectionPoint));
+	float angle = glm::dot(vectorToLight, normal); // negating dot product because for some reason correct window order and light pos doesn't give corect
+	// angle = fmax(angle,0.0);
 	// angle is 1.0 if normal and vector to light are parallel
 	// 0.0 if normal and vector to light are perpendicular.
 	// something in between if the angle is in between.
@@ -103,17 +125,18 @@ float RayTracedRenderer::getAngleOfIncidence(glm::vec3 lightPosition, RayTriangl
 	return angle;
 }
 
-float RayTracedRenderer::diffuseLighting( glm::vec3 lightPosition, RayTriangleIntersection intersection) {
+float RayTracedRenderer::diffuseLighting( glm::vec3 lightPosition, glm::vec3 intersection, glm::vec3 normal) {
 	float brightness = getPointBrightness(lightPosition, intersection);
-	float angle = getAngleOfIncidence(lightPosition, intersection, intersection.intersectedTriangle.normal);
-	if (angle >0 ) brightness *= angle;
+	float angle = getAngleOfIncidence(lightPosition, intersection, normal);
+	// brightness *= fmax(angle,0.0f);
+	if (angle > 0 ) brightness *= angle;
 	return brightness;
 }
 // specular lighting --> wants this to appear at points where the light would be reflected.
 // to combine dot with diffuse
-double RayTracedRenderer::specularLighting(glm::vec3 lightPosition, RayTriangleIntersection intersection ,glm::vec3 viewVector) {
-	glm::vec3 vectorFromLight = glm::normalize(lightPosition-intersection.intersectionPoint);
-	glm::vec3 reflectedRay = glm::reflect(vectorFromLight, intersection.intersectedTriangle.normal);
+double RayTracedRenderer::specularLighting(glm::vec3 lightPosition, glm::vec3 intersectionPoint ,glm::vec3 viewVector, glm::vec3 normal) {
+	glm::vec3 vectorFromLight = glm::normalize(lightPosition-intersectionPoint);
+	glm::vec3 reflectedRay = glm::reflect(vectorFromLight, normal);
     // float dot = glm::dot(vectorFromLight, intersection.intersectedTriangle.normal)*2;
 
 	// glm::vec3 reflectedRay = vectorFromLight - glm::vec3(dot,dot,dot)*intersection.intersectedTriangle.normal;

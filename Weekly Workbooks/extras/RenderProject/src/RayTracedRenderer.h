@@ -27,6 +27,8 @@ class RayTracedRenderer: public Renderer {
       bool lookAt;
 
       bool hardShadows;
+      bool gourardShade;
+      bool phongShade;
       // const double PI = 3.141592653589793;
 
       void draw(DrawingWindow &window) override;
@@ -36,14 +38,14 @@ class RayTracedRenderer: public Renderer {
       glm::vec3 transposePlaneCoordsToRay(glm::vec3 planePoint, float scaleFactor );
       glm::vec3 transposeSphereCoordsToRay(glm::vec3 planePoint, float scaleFactor);
       //diffuse lighting + support functions
-      float diffuseLighting(glm::vec3 lightPosition, RayTriangleIntersection intersection);
-      float getPointBrightness(glm::vec3 lightPosition, RayTriangleIntersection intersection);
-      float getAngleOfIncidence(glm::vec3 lightPosition, RayTriangleIntersection intersection, glm::vec3 normal);
+      float diffuseLighting(glm::vec3 lightPosition, glm::vec3 intersection, glm::vec3 normal);
+      float getPointBrightness(glm::vec3 lightPosition, glm::vec3 intersectionPoint);
+      float getAngleOfIncidence(glm::vec3 lightPosition, glm::vec3 intersectionPoint, glm::vec3 normal);
       // specular lighting
-      double specularLighting(glm::vec3 lightToVector, RayTriangleIntersection intersection ,glm::vec3 viewVector);
+      double specularLighting(glm::vec3 lightToVector, glm::vec3 intersectionPoint, glm::vec3 viewVector, glm::vec3 normal);
 
-      void phongShading(glm::vec3 lightPosition, RayTriangleIntersection intersection);
-      glm::vec3 gourardShading(glm::vec3 lightPosition, RayTriangleIntersection intersection);
+      float phongShading(glm::vec3 lightPosition, RayTriangleIntersection intersection);
+      float gourardShading(glm::vec3 lightPosition, RayTriangleIntersection intersection);
 
     // constructor of raytraced renderer
       RayTracedRenderer(glm::vec3 &cameraPosition_, glm::vec3 &lightPosition_, glm::mat3 &cameraOrientation_, float &focalLength_,

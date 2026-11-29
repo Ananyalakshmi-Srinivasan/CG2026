@@ -30,6 +30,7 @@ int frameCounter = 0;
 
 // // Core 3D rendering data structures (for when we eventually get around to working in 3D ;o)
 std::vector<ModelTriangle> triangles; // week 4
+// std::vector <ModelTriangle>
 std::map<std::string, Colour> colourPalette;
 glm::vec3 cameraPosition(0.0, 0.0, 4.0); // camera centered in the x and  y dimension but stepped a 'back a bit' in the z
 glm::vec3 up(0.0f, 1.0f, 0.0f);
@@ -37,7 +38,7 @@ glm::vec3 right(1.0f, 0.0f, 0.0f);
 glm::vec3 forward(0.0f, 0.0f, -1.0f);
 glm::mat3 cameraOrientation(right, up, forward);
 
-glm::vec3 lightPosition(0.0, 0.8, 0.0);
+glm::vec3 lightPosition(0.0,0.8,0.0);
 float focalLength = 2.0; // setting the focal length at 2.0 positions the image plane halfway between the camera and the centre of the model.
 std::vector <float> zDepthBuffer(WIDTH*HEIGHT, 0.0);
 int triangleInd = 0;
@@ -70,6 +71,12 @@ void handleEvent(SDL_Event event, DrawingWindow &window) {
 			rasterisedRenderer.orbit = !rasterisedRenderer.orbit;
 			rayTracedRenderer.orbit = !rayTracedRenderer.orbit;
 		}
+		else if (event.key.keysym.sym == SDLK_4) {
+			rayTracedRenderer.gourardShade = !rayTracedRenderer.gourardShade;
+		}
+		else if (event.key.keysym.sym == SDLK_5) {
+			rayTracedRenderer.phongShade = !rayTracedRenderer.phongShade;
+		}
 		else if (event.key.keysym.sym == SDLK_r) {
 			rayTracedRenderer.lookAt = !rayTracedRenderer.lookAt;
 		}
@@ -84,11 +91,11 @@ void handleEvent(SDL_Event event, DrawingWindow &window) {
 			rayTracedRenderer.hardShadows = !rayTracedRenderer.hardShadows;
 		}
 		else if (event.key.keysym.sym == SDLK_w) {
-			lightPosition += glm::vec3(0.0, 0.1, 0.0);
+			cameraPosition += glm::vec3(0.0, 0.1, 0.0);
 		} else if (event.key.keysym.sym == SDLK_a) {
 			lightPosition += glm::vec3(-0.1, 0.0, 0.0);
 		} else if (event.key.keysym.sym == SDLK_s) {
-			lightPosition += glm::vec3(0.0, -0.1, 0.0);
+			cameraPosition += glm::vec3(0.0, -0.1, 0.0);
 		} else if (event.key.keysym.sym == SDLK_d) {
 			lightPosition += glm::vec3(0.1, 0.0, 0.0);
 		} else if (event.key.keysym.sym == SDLK_b) {
@@ -130,8 +137,8 @@ int main(int argc, char *argv[]) {
 
 	float scaleFactor = 0.35;
 
-	//utilityFunctions::loadModel(objFile, matFile, triangles, colourPalette, scaleFactor);
-	utilityFunctions::loadModel(sphereObj, sphereMat, triangles, colourPalette, 0.5);
+	utilityFunctions::loadModel(objFile, matFile, triangles, colourPalette, scaleFactor);
+	utilityFunctions::loadModel(sphereObj, sphereMat, triangles, colourPalette, scaleFactor);
 
 	// colourPalette = utilityFunctions::readMatFile(matFile, colourPalette);
 	// triangles = utilityFunctions::readObjFile(objFile, triangles, scaleFactor, colourPalette);
@@ -152,7 +159,7 @@ int main(int argc, char *argv[]) {
 			while(paddedCounter.length() < 6) paddedCounter = "0" + paddedCounter;
 			// Use whichever image file format works best on your platform (comment out the one you don't need)
 			window.savePPM("../saved-frames", paddedCounter + ".ppm");
-			std::cout << std::__fs::filesystem::current_path() << std::endl;
+			// std::cout << std::__fs::filesystem::current_path() << std::endl;
 			// window.saveBMP("../saved-frames", paddedCounter + ".bmp");
 			frameCounter++;
 		}

@@ -4,6 +4,7 @@
 #include <Utils.h>
 #include <DrawingWindow.h>
 
+#include <unordered_map>
 #include <map>
 #include <vector>
 #include <glm/glm.hpp>
@@ -36,7 +37,6 @@ std::map<std::string, Colour> utilityFunctions::readMatFile(std::string filename
 		if (tokens[0] == "newmtl") {
 			// create new colour
 			nameOfColour = tokens[1];
-			std::cout << nameOfColour << std::endl;
 			isLineRGB = true;
 		}
 	}
@@ -48,9 +48,11 @@ std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, s
 	std::ifstream file(filename); // read file
 	std::string currentLine; // string to store each line
 	std::vector<glm::vec3> verticesList; // stores verticies
+	std::vector<glm::vec3> normalsList;
 	std::vector<float> vertexList;
 	Colour currentColour = Colour(255,255,255);
 	std::map<std::vector<int>, Colour> faces;
+	std::map<glm::vec3, glm::vec3> normalMap;
 
 	while (getline (file, currentLine)) {
 
@@ -58,7 +60,6 @@ std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, s
 		if (tokens[0] == "usemtl") {
 			// set the current colour being processed from the colour table
 			currentColour = colourMap.find(tokens[1])->second;
-			std::cout << currentColour << std::endl;
 		}
 
 		if (currentLine[0] == 'v') {
@@ -75,9 +76,8 @@ std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, s
 				if (i == 2) vertices.y = std::stof(lineTokens[i]) * scaleFactor;
 				if (i == 3) vertices.z = std::stof(lineTokens[i]) * scaleFactor;
 			}
-
-
 			verticesList.push_back(vertices);
+
 		} else if (currentLine[0] == 'f') {
 			std::vector<int> newFace;
 			std::vector<std::string> lineTokens = split(currentLine, ' ');
@@ -97,9 +97,11 @@ std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, s
 		}
 	}
 
-	// int n = verticesList.size();
-	// std::vector<glm::vec3> normalsList(n, glm::vec3(0.0,0.0,0.0));
-
+	int n = int(verticesList.size());
+	for (int item = 0; item < n; item++) {
+		glm::vec3 normal = glm::vec3(0.0,0.0,0.0);
+		normalsList.push_back(normal);
+	}
 	// go through all faces and create model triangles based on vertex information -- AFTER reading thru file
 	for (const auto& [face, colour] : faces) {
 
@@ -108,12 +110,26 @@ std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, s
 		// iterate through all vertices in a face and find in vertex list
 		for (const auto& vertexIndex : face) {
 			modelTriangle.vertices[counter] = verticesList[vertexIndex];
-			modelTriangle.normal = glm::normalize(glm::cross((modelTriangle.vertices[1]-modelTriangle.vertices[0]),modelTriangle.vertices[2]-modelTriangle.vertices[0]));
-			modelTriangle.vertexNormals[counter] += modelTriangle.normal; // calculated the sum of vertexNormals for each vertex MUST normalise after.
 			counter++;
 		}
+
+		modelTriangle.normal = glm::normalize(glm::cross((modelTriangle.vertices[1]-modelTriangle.vertices[0]),modelTriangle.vertices[2]-modelTriangle.vertices[0]));
 		modelTriangle.colour = colour;
+
+		for (const auto& vertexIndex : face) {
+			normalsList[vertexIndex] += modelTriangle.normal; // calculated the sum of vertexNormals for each vertex MUST normalise after.
+		}
 		savedTriangle.push_back(modelTriangle);
+	}
+
+	for (auto & triangle : savedTriangle) {
+		for (int v=0; v < 3; v++) {
+			for (int t = 0; t < verticesList.size(); t++) {
+				if (triangle.vertices[v] == verticesList[t]) {
+					triangle.vertexNormals[v] = glm::normalize(normalsList[t]);
+				}
+			}
+		}
 	}
 
 	return savedTriangle;
@@ -122,7 +138,6 @@ std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, s
 // can't  normalise in obj
 std::vector<glm::vec3> utilityFunctions::normaliseNormals(std::array<glm::vec3, 3> normals) {
 	std::vector<glm::vec3> vertexNormals;
-
 
 	for (auto& vNorm : normals ) {
 		vertexNormals.push_back(glm::normalize(vNorm));

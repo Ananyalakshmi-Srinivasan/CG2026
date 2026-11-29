@@ -3,15 +3,19 @@
 #include <glm/glm.hpp>
 #include <string>
 #include <array>
+#include <vector>
 #include "Colour.h"
 #include "TexturePoint.h"
 
 struct ModelTriangle {
 	std::array<glm::vec3, 3> vertices{};
 	std::array<TexturePoint, 3> texturePoints{};
+	std::array<glm::vec3, 3> vertexNormals{};
+
 	Colour colour{};
 	glm::vec3 normal{};
-	std::array<glm::vec3, 3> vertexNormals{}; // initialises the array with three 0.0f,0.0f,0.0f verticies
+	// std::vector<glm::vec3> vertexNormals{glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f)};
+	// initialises the array with three 0.0f,0.0f,0.0f verticies
 
 	ModelTriangle();
 	ModelTriangle(const glm::vec3 &v0, const glm::vec3 &v1, const glm::vec3 &v2, Colour trigColour);

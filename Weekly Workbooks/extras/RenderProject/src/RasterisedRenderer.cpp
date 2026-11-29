@@ -14,6 +14,7 @@
 #include "../libs/sdw/CanvasTriangle.h"
 #include "../libs/sdw/Utils.h"
 #include <Colour.h>
+#include <complex>
 
 #include "../libs/sdw/DrawingWindow.h"
 #include "../libs/sdw/ModelTriangle.h"
@@ -37,14 +38,17 @@ void RasterisedRenderer::draw(DrawingWindow &window) {
 
 	std::vector<CanvasTriangle> wireFrame;
 	std::vector<Colour> triangleColours; // colour of each canvas triangle
-	//std::vector<CanvasPoint> pointCloud;
+	std::vector<CanvasPoint> normalPoints;
+	std::vector<CanvasPoint> points;
 
 	for (auto&&modelTriangle : triangles) {
 		std::vector<CanvasPoint> triangleVertices;
-		for (auto&&vertex : modelTriangle.vertices) {
-			CanvasPoint point = projectVertexOntoCanvasPoint(cameraPosition,cameraOrientation,focalLength,vertex,window);
+		for (int i = 0 ; i < modelTriangle.vertices.size(); i++) {
+			CanvasPoint point = projectVertexOntoCanvasPoint(cameraPosition,cameraOrientation,focalLength,modelTriangle.vertices[i],window);
+			CanvasPoint normal = projectVertexOntoCanvasPoint(cameraPosition,cameraOrientation,focalLength,modelTriangle.vertices[i]+modelTriangle.vertexNormals[i]*0.2f,window);
 			triangleVertices.push_back(point);
-			//pointCloud.push_back(point);
+			points.push_back(normal);
+			normalPoints.push_back(point);
 		}
 
 		// checks if triangle is on screen.
@@ -62,10 +66,18 @@ void RasterisedRenderer::draw(DrawingWindow &window) {
 	int triangleColourIndex = 0;
 
 	for (auto&&triangle : wireFrame) {
-		if (drawWireframe) { drawStrokedTriangles(triangle, window, Colour(255,255,255), zDepthBuffer); } // if 1 draws wireframe
+		if (drawWireframe) {
+			drawStrokedTriangles(triangle, window, triangleColours[triangleColourIndex], zDepthBuffer);
+			lineDrawing(normalPoints[triangleColourIndex*3], points[triangleColourIndex*3], window, Colour(255,255,255), zDepthBuffer);
+			lineDrawing(normalPoints[triangleColourIndex*3+1], points[triangleColourIndex*3+1], window, Colour(255,255,255), zDepthBuffer);
+			lineDrawing(normalPoints[triangleColourIndex*3+2], points[triangleColourIndex*3+2], window, Colour(255,255,255), zDepthBuffer);
+
+		} // if 1 draws wireframe
 		else { drawFilledTriangles(triangle, window, triangleColours[triangleColourIndex], zDepthBuffer);} // if 2 draws filled.
 		triangleColourIndex++;
 	}
+
+
 }
 
 void RasterisedRenderer::incrementTriangleInd(int increment) {
