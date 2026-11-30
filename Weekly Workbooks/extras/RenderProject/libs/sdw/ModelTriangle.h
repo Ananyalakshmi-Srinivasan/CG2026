@@ -12,6 +12,9 @@ struct ModelTriangle {
 	std::array<TexturePoint, 3> texturePoints{};
 	std::array<glm::vec3, 3> vertexNormals{};
 
+	bool applyHardShadows = true; // toggle to false for sphere and bunny.
+	bool applyShading = false; // toggle true for cornell box.
+
 	Colour colour{};
 	glm::vec3 normal{};
 	// std::vector<glm::vec3> vertexNormals{glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f)};

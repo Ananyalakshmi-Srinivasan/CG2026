@@ -91,7 +91,7 @@ float RayTracedRenderer::gourardShading(glm::vec3 lightPosition, RayTriangleInte
 		// brightness *= fmax(angle,0.2f);
 		// std::cout << angle << std::endl;
 
-		if (angle > 0) brightness *= angle;
+		brightness *= angle;
 		vertexIllumination.push_back(brightness);
 	}
 
@@ -115,9 +115,9 @@ float RayTracedRenderer::getPointBrightness(glm::vec3 lightPosition, glm::vec3 i
 }
 
 float RayTracedRenderer::getAngleOfIncidence(glm::vec3 lightPosition, glm::vec3 intersectionPoint, glm::vec3 normal) {
-    glm::vec3 vectorToLight = glm::normalize(-(lightPosition-intersectionPoint));
+    glm::vec3 vectorToLight = glm::normalize((lightPosition-intersectionPoint));
 	float angle = glm::dot(vectorToLight, normal); // negating dot product because for some reason correct window order and light pos doesn't give corect
-	// angle = fmax(angle,0.0);
+	angle = fmax(angle,0.0);
 	// angle is 1.0 if normal and vector to light are parallel
 	// 0.0 if normal and vector to light are perpendicular.
 	// something in between if the angle is in between.

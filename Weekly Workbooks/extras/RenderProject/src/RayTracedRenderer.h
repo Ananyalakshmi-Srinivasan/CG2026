@@ -26,9 +26,9 @@ class RayTracedRenderer: public Renderer {
       bool orbit;
       bool lookAt;
 
-      bool hardShadows;
-      bool gourardShade;
-      bool phongShade;
+      bool hardShadows; // enable hard shadows
+      bool gourardShade; // enable gourard shading
+      bool phongShade; // enable phong shading
       // const double PI = 3.141592653589793;
 
       void draw(DrawingWindow &window) override;

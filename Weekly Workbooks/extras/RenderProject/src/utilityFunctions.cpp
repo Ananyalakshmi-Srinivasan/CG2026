@@ -113,7 +113,7 @@ std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, s
 			counter++;
 		}
 
-		modelTriangle.normal = glm::normalize(glm::cross((modelTriangle.vertices[1]-modelTriangle.vertices[0]),modelTriangle.vertices[2]-modelTriangle.vertices[0]));
+		modelTriangle.normal = glm::normalize(glm::cross((modelTriangle.vertices[1]-modelTriangle.vertices[2]),modelTriangle.vertices[0]-modelTriangle.vertices[2]));
 		modelTriangle.colour = colour;
 
 		for (const auto& vertexIndex : face) {
