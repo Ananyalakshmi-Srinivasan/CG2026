@@ -72,8 +72,11 @@ void RasterisedRenderer::draw(DrawingWindow &window) {
 			lineDrawing(points[triangleColourIndex*3+2], normalPoints[triangleColourIndex*3+2], window, Colour(255,255,255), zDepthBuffer);
 
 		} // if 1 draws wireframe
-		else { drawFilledTriangles(triangle, window, triangleColours[triangleColourIndex], zDepthBuffer);} // if 2 draws filled.
-		triangleColourIndex++;
+		// else { drawFilledTriangles(triangle, window, triangleColours[triangleColourIndex], zDepthBuffer);} // if 2 draws filled.
+		// triangleColourIndex++;
+	int size = wireFrame.size();
+	for (int i = 0 ; i < (triangleInd); i++) {
+		drawFilledTriangles(wireFrame[i], window, triangleColours[i], zDepthBuffer);
 	}
 
 
