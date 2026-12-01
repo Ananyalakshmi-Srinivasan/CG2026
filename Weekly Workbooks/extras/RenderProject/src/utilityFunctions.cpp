@@ -3,8 +3,6 @@
 #include <ModelTriangle.h>
 #include <Utils.h>
 #include <DrawingWindow.h>
-
-#include <unordered_map>
 #include <map>
 #include <vector>
 #include <glm/glm.hpp>
@@ -43,7 +41,7 @@ std::map<std::string, Colour> utilityFunctions::readMatFile(std::string filename
 	return colourMap;
 }
 
-std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, std::vector<ModelTriangle>& savedTriangle, float scaleFactor, std::map<std::string,Colour>& colourMap) {
+std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, std::vector<ModelTriangle>& savedTriangle, float scaleFactor, std::map<std::string,Colour>& colourMap, int modelID) {
 
 	std::ifstream file(filename); // read file
 	std::string currentLine; // string to store each line
@@ -113,8 +111,9 @@ std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, s
 			counter++;
 		}
 
-		modelTriangle.normal = glm::normalize(glm::cross((modelTriangle.vertices[1]-modelTriangle.vertices[2]),modelTriangle.vertices[0]-modelTriangle.vertices[2]));
+		modelTriangle.normal = glm::normalize(glm::cross((modelTriangle.vertices[1]-modelTriangle.vertices[0]),modelTriangle.vertices[2]-modelTriangle.vertices[0]));
 		modelTriangle.colour = colour;
+		modelTriangle.modelID = modelID;
 
 		for (const auto& vertexIndex : face) {
 			normalsList[vertexIndex] += modelTriangle.normal; // calculated the sum of vertexNormals for each vertex MUST normalise after.
@@ -135,19 +134,24 @@ std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, s
 	return savedTriangle;
 }
 
-// can't  normalise in obj
-std::vector<glm::vec3> utilityFunctions::normaliseNormals(std::array<glm::vec3, 3> normals) {
-	std::vector<glm::vec3> vertexNormals;
 
-	for (auto& vNorm : normals ) {
-		vertexNormals.push_back(glm::normalize(vNorm));
+void utilityFunctions::applyOffset(std::vector<ModelTriangle> &triangles, glm::vec3 offset) {
+	for (auto&& triangle : triangles) {
+		triangle.vertices[0] += offset.x;
+		triangle.vertices[1] += offset.y;
+		triangle.vertices[2] += offset.z;
 	}
-	return vertexNormals;
 }
 
-void utilityFunctions::loadModel(std::string objFile, std::string matFile, std::vector<ModelTriangle> &triangles, std::map<std::string,Colour> &colourMap, float scaleFactor) {
+void utilityFunctions::enableApplyShade(std::vector<ModelTriangle> &triangles) {
+	for (auto&& triangle : triangles) {
+		triangle.applyShading = true;
+	}
+}
+
+void utilityFunctions::loadModel(std::string objFile, std::string matFile, std::vector<ModelTriangle> &triangles, std::map<std::string,Colour> &colourMap, float scaleFactor, int modelID) {
 	colourMap = readMatFile(matFile, colourMap);
-	triangles = readObjFile(objFile, triangles, scaleFactor, colourMap);
+	triangles = readObjFile(objFile, triangles, scaleFactor, colourMap,modelID);
 }
 
 std::vector<float> utilityFunctions::interpolateSingleFloats(float from, float to, int numberOfValues) {
@@ -196,27 +200,18 @@ glm::vec3 utilityFunctions::translateCameraPosition(glm::vec3 cameraPosition, gl
 // get's cos theta between camera and a scene vector.
 float utilityFunctions::getCosAngle(glm::vec3 cameraPosition, glm::vec3 sceneVector) {
     float dot = glm::dot(cameraPosition, sceneVector);
-	std::cout << "dot = " << dot << std::endl;
 	float magCamera = length(cameraPosition);
 	float magScene = length(sceneVector);
-
-
 	float angle = dot/(magCamera*magScene);
-	std::cout << "angle = " << angle << std::endl;
 	return angle;
 }
 
 float utilityFunctions::getSinAngle(glm::vec3 cameraPosition, glm::vec3 sceneVector) {
 	glm::vec3 crossVec = glm::cross(cameraPosition, sceneVector);
-
 	float cross = glm::length(crossVec);
-
 	float magCamera = length(cameraPosition);
 	float magScene = length(sceneVector);
-
 	float angle = cross/(magCamera*magScene);
-
-
 	return angle;
 }
 

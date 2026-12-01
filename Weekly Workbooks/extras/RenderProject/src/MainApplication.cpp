@@ -5,7 +5,6 @@
 #include <Colour.h>
 
 #include <map>
-#include <fstream>
 #include <iostream>
 #include <vector>
 #include <glm/glm.hpp>
@@ -30,7 +29,7 @@ int frameCounter = 0;
 
 // // Core 3D rendering data structures (for when we eventually get around to working in 3D ;o)
 std::vector<ModelTriangle> triangles; // week 4
-// std::vector <ModelTriangle>
+std::vector <ModelTriangle> sphereTriangles;
 std::map<std::string, Colour> colourPalette;
 glm::vec3 cameraPosition(0.0, 0.0, 4.0); // camera centered in the x and  y dimension but stepped a 'back a bit' in the z
 glm::vec3 up(0.0f, 1.0f, 0.0f);
@@ -91,11 +90,11 @@ void handleEvent(SDL_Event event, DrawingWindow &window) {
 			rayTracedRenderer.hardShadows = !rayTracedRenderer.hardShadows;
 		}
 		else if (event.key.keysym.sym == SDLK_w) {
-			cameraPosition += glm::vec3(0.0, 0.1, 0.0);
+			lightPosition += glm::vec3(0.0, 0.1, 0.0);
 		} else if (event.key.keysym.sym == SDLK_a) {
 			lightPosition += glm::vec3(-0.1, 0.0, 0.0);
 		} else if (event.key.keysym.sym == SDLK_s) {
-			cameraPosition += glm::vec3(0.0, -0.1, 0.0);
+			lightPosition += glm::vec3(0.0, -0.1, 0.0);
 		} else if (event.key.keysym.sym == SDLK_d) {
 			lightPosition += glm::vec3(0.1, 0.0, 0.0);
 		} else if (event.key.keysym.sym == SDLK_b) {
@@ -108,7 +107,6 @@ void handleEvent(SDL_Event event, DrawingWindow &window) {
 			currentRenderer = &rasterisedRenderer; // switches renderer to rasterised.
 			rasterisedRenderer.setDrawWireframe(true); // sets draw wureframe boolean to true.
 		}
-
 		else if (event.key.keysym.sym == SDLK_2) {
 			currentRenderer = &rasterisedRenderer;
 			rasterisedRenderer.setDrawWireframe(false);
@@ -137,8 +135,18 @@ int main(int argc, char *argv[]) {
 
 	float scaleFactor = 0.35;
 
-	utilityFunctions::loadModel(objFile, matFile, triangles, colourPalette, scaleFactor);
-	utilityFunctions::loadModel(sphereObj, sphereMat, triangles, colourPalette, scaleFactor);
+	utilityFunctions::loadModel(objFile, matFile, triangles, colourPalette, scaleFactor,1);
+	utilityFunctions::loadModel(sphereObj, sphereMat, sphereTriangles, colourPalette, scaleFactor,2);
+	glm::vec3 sphereOffset = glm::vec3(-0.0f, -0.0f, -0.0f);
+
+	utilityFunctions::applyOffset(sphereTriangles, sphereOffset);
+	utilityFunctions::enableApplyShade(sphereTriangles);
+
+	triangles.insert(triangles.end(),
+		 std::make_move_iterator(sphereTriangles.begin()),
+		 std::make_move_iterator(sphereTriangles.end()));
+	sphereTriangles.clear();
+
 
 	// colourPalette = utilityFunctions::readMatFile(matFile, colourPalette);
 	// triangles = utilityFunctions::readObjFile(objFile, triangles, scaleFactor, colourPalette);

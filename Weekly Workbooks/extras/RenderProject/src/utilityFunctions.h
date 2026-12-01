@@ -15,9 +15,9 @@
 
 class utilityFunctions {
    public:
-      static std::vector<ModelTriangle> readObjFile(std::string filename, std::vector<ModelTriangle>& triangles, float scaleFactor,std::map<std::string,Colour>& colourMap);
+      static std::vector<ModelTriangle> readObjFile(std::string filename, std::vector<ModelTriangle>& triangles, float scaleFactor,std::map<std::string,Colour>& colourMap, int modelID);
       static std::map<std::string, Colour> readMatFile(std::string filename, std::map<std::string,Colour>& colourTable);
-      static void loadModel(std::string objFile, std::string matFile, std::vector<ModelTriangle> &triangles, std::map<std::string,Colour> &colourMap, float scaleFactor);
+      static void loadModel(std::string objFile, std::string matFile, std::vector<ModelTriangle> &triangles, std::map<std::string,Colour> &colourMap, float scaleFactor, int modelID);
       static std::vector<float> interpolateSingleFloats(float from, float to, int numberOfValues);
       static std::vector<glm::vec3> interpolateThreeElementValues(glm::vec3 from, glm::vec3 to, int numberOfValues);
       static uint32_t convertColourToUint32(const Colour& colour);
@@ -29,7 +29,8 @@ class utilityFunctions {
       static glm::mat3 tiltMatrix(float angle);
       static glm::mat3 rollMatrix(float angle);
 
-      static std::vector<glm::vec3> normaliseNormals(std::array<glm::vec3, 3> normals);
+      static void applyOffset(std::vector<ModelTriangle> &triangles ,glm::vec3 offset);
+      static void enableApplyShade(std::vector<ModelTriangle> &triangles);
 
       static glm::mat3 rotateOrientation(glm::mat3 rotationMatrix, glm::mat3 cameraOrientation);
       static glm::vec3 orbit(glm::vec3 cameraPosition, glm::vec3 axisVector ,glm::mat3 rotationMatrix);
