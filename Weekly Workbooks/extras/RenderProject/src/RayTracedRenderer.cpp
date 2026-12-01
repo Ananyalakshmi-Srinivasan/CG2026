@@ -12,9 +12,7 @@
 #include "../libs/sdw/ModelTriangle.h"
 #include "../libs/sdw/RayTriangleIntersection.h"
 
-
 class DrawingWindow;
-
 
 //load sphere triangles in seperate function, offset it and append to triangles function.
 // vec3 offset(-0.3f, 0.5f, -0.2f);   // adjust by eye
@@ -79,8 +77,8 @@ float RayTracedRenderer::phongShading(glm::vec3 lightPosition, RayTriangleInters
 	barycentricNormal = glm::normalize(barycentricNormal);
 
     float brightness = diffuseLighting(lightPosition, intersection.intersectionPoint, barycentricNormal);
-	float angle = getAngleOfIncidence(lightPosition,intersection.intersectionPoint,barycentricNormal);
-	brightness *= angle;
+	//float angle = getAngleOfIncidence(lightPosition,intersection.intersectionPoint,barycentricNormal);
+	//brightness *= angle;
 
 	return brightness;
 }
@@ -89,28 +87,24 @@ float RayTracedRenderer::gourardShading(glm::vec3 lightPosition, RayTriangleInte
 
 	std::vector<float> vertexIllumination;
 	for (int i = 0; i < intersection.intersectedTriangle.vertexNormals.size(); i++ ) {
-		float brightness = getPointBrightness(lightPosition, intersection.intersectedTriangle.vertices[i]);
-		float angle = getAngleOfIncidence(lightPosition, intersection.intersectedTriangle.vertices[i], intersection.intersectedTriangle.vertexNormals[i]);
-		// float brightness = diffuseLighting(lightPosition, intersection.intersectedTriangle.vertices[i],intersection.intersectedTriangle.vertexNormals[i]);
-		brightness *= fmax(angle,0.2f);
+		// float brightness = getPointBrightness(lightPosition, intersection.intersectedTriangle.vertices[i]);
+		// float angle = getAngleOfIncidence(lightPosition, intersection.intersectedTriangle.vertices[i], intersection.intersectedTriangle.vertexNormals[i]);
+		float brightness = diffuseLighting(lightPosition, intersection.intersectedTriangle.vertices[i],intersection.intersectedTriangle.vertexNormals[i]);
+		// brightness *= fmax(angle,0.f);
 		//std::cout << angle << std::endl;
 
-		brightness *= angle;
+		// brightness *= angle;
 		vertexIllumination.push_back(brightness);
 	}
-
-	// std::cout << vertexIllumination[0] << vertexIllumination[1]<< vertexIllumination[2] <<std::endl;
-
 	float barycentricIllumination = (vertexIllumination[0]*intersection.w +vertexIllumination[1]*intersection.u +vertexIllumination[2]*intersection.v);
 
 	return barycentricIllumination;
 }
 
-
 float RayTracedRenderer::getPointBrightness(glm::vec3 lightPosition, glm::vec3 intersectionPoint) {
 	float distanceFromLight = glm::length(lightPosition-intersectionPoint); // this is r.
-	float maxIntensity = 16.0; //varies the strength of the light... can change how much of the room you can see with this.
-    float brightness = maxIntensity/(4*PI*distanceFromLight*distanceFromLight); // 1/4pi because max intensity/brightness is 1.
+	float maxIntensity = 32.0; //varies the strength of the light... can change how much of the room you can see with this.
+    float brightness = 1*maxIntensity/(3*PI*distanceFromLight*distanceFromLight); // 1/4pi because max intensity/brightness is 1.
 	if (brightness > 1.0) { return 1.0; }
 		// for brightness values which are very big --> happens when distance is small.
 		// 1.0 is the maximum we use for brightness it means we want 100% of our colour!
@@ -119,7 +113,7 @@ float RayTracedRenderer::getPointBrightness(glm::vec3 lightPosition, glm::vec3 i
 }
 
 float RayTracedRenderer::getAngleOfIncidence(glm::vec3 lightPosition, glm::vec3 intersectionPoint, glm::vec3 normal) {
-    glm::vec3 vectorToLight = glm::normalize(-(lightPosition-intersectionPoint));
+    glm::vec3 vectorToLight = glm::normalize((lightPosition-intersectionPoint));
 	float angle = glm::dot(vectorToLight, normal); // negating dot product because for some reason correct window order and light pos doesn't give corect
 	angle = fmax(angle,0.0f);
 	// angle is 1.0 if normal and vector to light are parallel
@@ -209,7 +203,7 @@ Colour RayTracedRenderer::castHardShadows(glm::vec3 lightPosition, RayTriangleIn
 	if (lightIntersection.distanceFromCamera != -1.0) {
 		if ((lightIntersection.distanceFromCamera < glm::length(lightRayDirection))) {
 			if (intersection.triangleIndex != lightIntersection.triangleIndex) {
-				// this removes shadow acne around light box // --> ask if theres any other way...this is way too pedantic.
+				// this removes shadow acne around light box // --> ask if there's any other way...this is way too pedantic.
 				uint32_t cyan = utilityFunctions::convertColourToUint32(colourPalette.find("Cyan")->second);
 				if (utilityFunctions::convertColourToUint32(intersection.intersectedTriangle.colour) != cyan) {
 					brightness = minBrightness; // if its in shadow force brightness to min.
@@ -219,7 +213,6 @@ Colour RayTracedRenderer::castHardShadows(glm::vec3 lightPosition, RayTriangleIn
 		intensityAdjustedColour.red = intersection.intersectedTriangle.colour.red*brightness;
 		intensityAdjustedColour.green = intersection.intersectedTriangle.colour.green*brightness;
 		intensityAdjustedColour.blue = intersection.intersectedTriangle.colour.blue*brightness;
-
 	}
 	return intensityAdjustedColour; // colour by pixel colour if light can see.
 }
