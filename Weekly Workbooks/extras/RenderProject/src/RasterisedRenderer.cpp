@@ -67,10 +67,10 @@ void RasterisedRenderer::draw(DrawingWindow &window) {
 	for (auto&&triangle : wireFrame) {
 		if (drawWireframe) {
 			drawStrokedTriangles(triangle, window, triangleColours[triangleColourIndex], zDepthBuffer);
-			lineDrawing(points[triangleColourIndex*3], normalPoints[triangleColourIndex*3], window, Colour(255,255,255), zDepthBuffer);
-			lineDrawing(points[triangleColourIndex*3+1], normalPoints[triangleColourIndex*3+1], window, Colour(255,255,255), zDepthBuffer);
-			lineDrawing(points[triangleColourIndex*3+2], normalPoints[triangleColourIndex*3+2], window, Colour(255,255,255), zDepthBuffer);
-
+			//lineDrawing(points[triangleColourIndex*3], normalPoints[triangleColourIndex*3], window, Colour(255,255,255), zDepthBuffer);
+			//lineDrawing(points[triangleColourIndex*3+1], normalPoints[triangleColourIndex*3+1], window, Colour(255,255,255), zDepthBuffer);
+			//lineDrawing(points[triangleColourIndex*3+2], normalPoints[triangleColourIndex*3+2], window, Colour(255,255,255), zDepthBuffer);
+			triangleColourIndex++;
 		} // if 1 draws wireframe
 		// else { drawFilledTriangles(triangle, window, triangleColours[triangleColourIndex], zDepthBuffer);} // if 2 draws filled.
 		// triangleColourIndex++;
