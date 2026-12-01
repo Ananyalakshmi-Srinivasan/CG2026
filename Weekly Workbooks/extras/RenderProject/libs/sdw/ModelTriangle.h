@@ -13,7 +13,12 @@ struct ModelTriangle {
 	std::array<glm::vec3, 3> vertexNormals{};
 
 	// bool applyHardShadows = true; // toggle to false for sphere and bunny.
-	bool applyShading = false; // toggle true for cornell box.
+	bool applyShading = false; // toggle true for bunny and sphere --> for toggle with keybind
+	bool gourardShadeTriangle = false; // toggle true for sphere and bunny triangles. when activating shading
+	bool phongShadeTriangle = false; // toggle true for sphere and bunny triangles.
+	bool applyTexture = false;
+	bool applyReflection = false;
+
 	int modelID;
 
 	Colour colour{};
