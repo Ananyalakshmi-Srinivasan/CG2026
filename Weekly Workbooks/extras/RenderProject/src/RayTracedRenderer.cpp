@@ -52,7 +52,7 @@ void RayTracedRenderer::draw(DrawingWindow &window) {
 
 				if (phongShade && intersection.intersectedTriangle.applyShading == true) {
 					float brightnessFloat = phongShading(lightPosition, intersection);
-					// brightness = fmax(brightnessFloat,specular);
+					brightness = fmax(brightnessFloat,specular);
 					brightness = fmax(brightnessFloat,minBrightness);
 				}
 
@@ -62,7 +62,6 @@ void RayTracedRenderer::draw(DrawingWindow &window) {
 
 				uint32_t intersectColour = utilityFunctions::convertColourToUint32(intersectionColour);
 				window.setPixelColour(x, y, intersectColour);
-				// std::cout << lightPosition << std::endl;
 			}
 		}
 	}
@@ -77,8 +76,8 @@ float RayTracedRenderer::phongShading(glm::vec3 lightPosition, RayTriangleInters
 	barycentricNormal = glm::normalize(barycentricNormal);
 
     float brightness = diffuseLighting(lightPosition, intersection.intersectionPoint, barycentricNormal);
-	//float angle = getAngleOfIncidence(lightPosition,intersection.intersectionPoint,barycentricNormal);
-	//brightness *= angle;
+	// float angle = getAngleOfIncidence(lightPosition,intersection.intersectionPoint,barycentricNormal);
+	// brightness *= angle;
 
 	return brightness;
 }
