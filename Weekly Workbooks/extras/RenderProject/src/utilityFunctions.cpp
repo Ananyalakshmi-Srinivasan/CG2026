@@ -113,8 +113,6 @@ std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, s
 
 		modelTriangle.normal = glm::normalize(glm::cross((modelTriangle.vertices[1]-modelTriangle.vertices[0]),modelTriangle.vertices[2]-modelTriangle.vertices[0]));
 		modelTriangle.colour = colour;
-		modelTriangle.modelID = modelID;
-
 		for (const auto& vertexIndex : face) {
 			normalsList[vertexIndex] += modelTriangle.normal; // calculated the sum of vertexNormals for each vertex MUST normalise after.
 		}
@@ -137,9 +135,9 @@ std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, s
 
 void utilityFunctions::applyOffset(std::vector<ModelTriangle> &triangles, glm::vec3 offset) {
 	for (auto&& triangle : triangles) {
-		triangle.vertices[0] += offset.x;
-		triangle.vertices[1] += offset.y;
-		triangle.vertices[2] += offset.z;
+		for (auto&& vertex : triangle.vertices) {
+			vertex += offset;
+		}
 	}
 }
 
