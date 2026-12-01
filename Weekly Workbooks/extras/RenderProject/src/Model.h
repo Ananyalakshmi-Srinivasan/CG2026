@@ -1,7 +1,6 @@
 #pragma once
 
-#include "CanvasPoint.h"
-#include "CanvasTriangle.h"
+
 #include <Colour.h>
 #include <map>
 #include <vector>
@@ -9,36 +8,27 @@
 
 #include <glm/glm.hpp>
 #include <glm/gtx/io.hpp>
-
 #include "DrawingWindow.h"
 
-
-class utilityFunctions {
+class Model {
    public:
-      static std::vector<ModelTriangle> readObjFile(std::string filename, std::vector<ModelTriangle>& triangles, float scaleFactor,std::map<std::string,Colour>& colourMap, int modelID);
-      static std::map<std::string, Colour> readMatFile(std::string filename, std::map<std::string,Colour>& colourTable);
-      static void loadModel(std::string objFile, std::string matFile, std::vector<ModelTriangle> &triangles, std::map<std::string,Colour> &colourMap, float scaleFactor, int modelID);
-      static std::vector<float> interpolateSingleFloats(float from, float to, int numberOfValues);
-      static std::vector<glm::vec3> interpolateThreeElementValues(glm::vec3 from, glm::vec3 to, int numberOfValues);
-      static uint32_t convertColourToUint32(const Colour& colour);
-      static float getCosAngle(glm::vec3 cameraPosition, glm::vec3 sceneVector);
-      static float getSinAngle(glm::vec3 cameraPosition, glm::vec3 sceneVector);
-      static glm::vec3 translateCameraPosition(glm::vec3 cameraPosition, glm::vec3 translationVector);
-      static std::vector<float> clearDepthBuffer(std::vector<float> depthBuffer);
-      static glm::mat3 panMatrix(float angle);
-      static glm::mat3 tiltMatrix(float angle);
-      static glm::mat3 rollMatrix(float angle);
+      std::string modelName; // names the object we're storing
+      std::vector<ModelTriangle> triangles; // stores the triangles for it
+      Colour colour; // stores colour of model. --> can change the colour of triangle
+      int modelStartPointer; // stores the index at which this model starts
+      int countTriangles; //total triangles in the model.
+      bool reflectModel; // turns reflection on for just this model
+      bool textureModel; // turns texture on for just this model.
 
-      static void applyOffset(std::vector<ModelTriangle> &triangles ,glm::vec3 offset);
-      static void enableApplyShade(std::vector<ModelTriangle> &triangles);
+      bool toggleSoftShadows; // toggles soft shadows on and off for model
+      bool toggleHardShadows; // toggles hard shadows on.
 
-      static glm::mat3 rotateOrientation(glm::mat3 rotationMatrix, glm::mat3 cameraOrientation);
-      static glm::vec3 orbit(glm::vec3 cameraPosition, glm::vec3 axisVector ,glm::mat3 rotationMatrix);
-      static glm::mat3 lookAt(glm::vec3 cameraPosition ,glm::vec3 centreOfScene, glm::mat3 cameraOrientation);
-      static bool triangleOffScreen(CanvasPoint p1, CanvasPoint p2, CanvasPoint p3);
+      void applyOffset(std::vector<ModelTriangle> &triangles ,glm::vec3 offset);
+      void setGourardShade(std::vector<ModelTriangle> &triangles, bool gourardShade);
+      void setPhongShade(std::vector<ModelTriangle> &triangles, bool phongShade);
+      void setApplyReflection(std::vector<ModelTriangle> &triangles, bool applyReflection);
+      void setApplyTexture(std::vector<ModelTriangle> &triangles, bool applyTexture);
 
-      // static bool activateOrbit(bool orbit);
-      // static bool activateLookAt(bool lookAt);
-      const double PI = 3.141592653589793;
+
 
 };
