@@ -65,7 +65,7 @@ void RasterisedRenderer::draw(DrawingWindow &window) {
 	int triangleColourIndex = 0;
 
 	for (auto&&triangle : wireFrame) {
-		if (drawWireframe) {
+		// if (drawWireframe) {
 			drawStrokedTriangles(triangle, window, triangleColours[triangleColourIndex], zDepthBuffer);
 			//lineDrawing(points[triangleColourIndex*3], normalPoints[triangleColourIndex*3], window, Colour(255,255,255), zDepthBuffer);
 			//lineDrawing(points[triangleColourIndex*3+1], normalPoints[triangleColourIndex*3+1], window, Colour(255,255,255), zDepthBuffer);
