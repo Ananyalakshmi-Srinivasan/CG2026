@@ -28,3 +28,5 @@ Weekly Workbooks/extras/RenderProject/cmake-build-debug/RenderProject
 /Weekly Workbooks/extras/RenderProject/cmake-build-debug
 /Weekly Workbooks/extras/RenderProject/cmake-build-debug
 Weekly Workbooks/extras/RenderProject/cmake-build-debug/RenderProject
+*.ppm
+*.mp4
