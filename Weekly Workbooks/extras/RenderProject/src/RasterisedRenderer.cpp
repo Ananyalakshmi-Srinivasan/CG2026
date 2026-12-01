@@ -4,17 +4,13 @@
 #include <Colour.h>
 #include <map>
 
+
 #include <cmath>
 #include <vector>
 
 #include <glm/glm.hpp>
 #include <glm/gtx/io.hpp>
-#include "ColourSpectrumRenderer.h"
 #include "../libs/sdw/CanvasTriangle.h"
-#include "../libs/sdw/Utils.h"
-#include <Colour.h>
-#include <complex>
-
 #include "../libs/sdw/DrawingWindow.h"
 #include "../libs/sdw/ModelTriangle.h"
 
@@ -78,8 +74,6 @@ void RasterisedRenderer::draw(DrawingWindow &window) {
 	for (int i = 0 ; i < (triangleInd); i++) {
 		drawFilledTriangles(wireFrame[i], window, triangleColours[i], zDepthBuffer);
 	}
-
-
 }
 
 void RasterisedRenderer::incrementTriangleInd(int increment) {
