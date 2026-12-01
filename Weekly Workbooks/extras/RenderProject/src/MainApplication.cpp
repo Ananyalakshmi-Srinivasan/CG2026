@@ -136,8 +136,8 @@ int main(int argc, char *argv[]) {
 	float scaleFactor = 0.35;
 
 	utilityFunctions::loadModel(objFile, matFile, triangles, colourPalette, scaleFactor,1);
-	utilityFunctions::loadModel(sphereObj, sphereMat, sphereTriangles, colourPalette, scaleFactor,2);
-	glm::vec3 sphereOffset = glm::vec3(-0.0f, -0.0f, -0.0f);
+	utilityFunctions::loadModel(sphereObj, sphereMat, sphereTriangles, colourPalette, 0.3,2);
+	glm::vec3 sphereOffset = glm::vec3(-0.5f, -1.1f, 0.5f);
 
 	utilityFunctions::applyOffset(sphereTriangles, sphereOffset);
 	utilityFunctions::enableApplyShade(sphereTriangles);
