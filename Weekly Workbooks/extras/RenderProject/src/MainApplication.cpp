@@ -4,6 +4,7 @@
 #include "RayTracedRenderer.h"
 #include <Colour.h>
 
+
 #include <map>
 #include <iostream>
 #include <vector>
@@ -129,13 +130,19 @@ int main(int argc, char *argv[]) {
 	// if i run with make file (i.e. terminal) relative path for these  won't lead to a render?
 	std::string matFile = "../src/models/cornellBox/cornell-box.mtl";
 	std::string objFile = "../src/models/cornellBox/cornell-box.obj";
+	std::string tallFile = "../src/models/cornellBox/tall-box.obj";
+	std::string shortFile = "../src/models/cornellBox/short-box.obj";
 	std::string sphereObj = "../src/models/sphere.obj";
 	std::string sphereMat = "../src/models/sphere.mtl";
 
 
 	float scaleFactor = 0.35;
 
+
 	utilityFunctions::loadModel(objFile, matFile, triangles, colourPalette, scaleFactor,1);
+	utilityFunctions::loadModel(tallFile, matFile, triangles, colourPalette, scaleFactor,1);
+	utilityFunctions::loadModel(shortFile, matFile, triangles, colourPalette, scaleFactor,1);
+
 	utilityFunctions::loadModel(sphereObj, sphereMat, sphereTriangles, colourPalette, 0.3,2);
 	glm::vec3 sphereOffset = glm::vec3(-0.5f, -1.1f, 0.5f);
 
