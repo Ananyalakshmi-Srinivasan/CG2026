@@ -1,18 +1,13 @@
-#include "utilityFunctions.h"
-#include <Colour.h>
 #include <ModelTriangle.h>
 #include <Utils.h>
-#include <DrawingWindow.h>
 #include <map>
 #include <vector>
 #include <glm/glm.hpp>
-
-
 #include "Model.h"
 
 
-Model::Model(std::string modelName,std::vector<ModelTriangle>  triangles, int modelStartPointer,int countTriangles) :
-        modelName(modelName), triangles(triangles), modelStartPointer(modelStartPointer), countTriangles(countTriangles) {}
+Model::Model(std::string modelName,std::vector<ModelTriangle>&  triangles) :
+        modelName(modelName), triangles(triangles),colours(),modelStartPointer(),modelEndPointer(),countTriangles() {}
 
 void Model::applyOffset(std::vector<ModelTriangle> &triangles, glm::vec3 offset) {
     for (int tri = modelStartPointer; tri <= modelStartPointer + countTriangles-1; tri++) {
