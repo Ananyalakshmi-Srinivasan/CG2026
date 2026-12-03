@@ -1,6 +1,7 @@
 #include "utilityFunctions.h"
 #include <Colour.h>
 #include <ModelTriangle.h>
+#include "Model.h"
 #include <Utils.h>
 #include <DrawingWindow.h>
 #include <map>
@@ -8,7 +9,6 @@
 #include <glm/glm.hpp>
 
 #include "Renderer.h"
-
 
 std::map<std::string, Colour> utilityFunctions::readMatFile(std::string filename, std::map<std::string,Colour> &colourMap) {
 	std::ifstream file(filename); // read file
@@ -41,7 +41,7 @@ std::map<std::string, Colour> utilityFunctions::readMatFile(std::string filename
 	return colourMap;
 }
 
-std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, std::vector<ModelTriangle>& savedTriangle, float scaleFactor, std::map<std::string,Colour>& colourMap, int modelID) {
+std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, std::vector<ModelTriangle>& savedTriangle, float scaleFactor, std::map<std::string,Colour>& colourMap, int modelID, std::vector<Model> &models) {
 
 	std::ifstream file(filename); // read file
 	std::string currentLine; // string to store each line
@@ -52,12 +52,24 @@ std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, s
 	std::map<std::vector<int>, Colour> faces;
 	std::map<glm::vec3, glm::vec3> normalMap;
 
+	std::vector<std::string> objectNames;
+	int modelStartPointer = savedTriangle.size();
+	int triangleCount = 0;
+
+
+
+
 	while (getline (file, currentLine)) {
 
 		std::vector<std::string> tokens = split(currentLine, ' '); // gets the first character after space of each line
+
 		if (tokens[0] == "usemtl") {
 			// set the current colour being processed from the colour table
 			currentColour = colourMap.find(tokens[1])->second;
+		}
+
+		if (tokens[0] == "o") {
+			objectNames.push_back(tokens[1]);
 		}
 
 		if (currentLine[0] == 'v') {
@@ -117,6 +129,7 @@ std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, s
 			normalsList[vertexIndex] += modelTriangle.normal; // calculated the sum of vertexNormals for each vertex MUST normalise after.
 		}
 		savedTriangle.push_back(modelTriangle);
+		triangleCount++;
 	}
 
 	for (auto & triangle : savedTriangle) {
@@ -129,9 +142,30 @@ std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, s
 		}
 	}
 
+    int modelEndPointer = modelStartPointer + triangleCount -1;
+	if (objectNames.size() > 1) {
+		Model currentModel = Model("Room", savedTriangle, modelStartPointer, modelEndPointer, triangleCount);
+		std::cout << currentModel.modelName << std::endl;
+		std::cout << currentModel.modelStartPointer << std::endl;
+		std::cout << currentModel.modelEndPointer << std::endl;
+		std::cout << currentModel.countTriangles << std::endl;
+
+		models.push_back(currentModel);
+	} else {
+		Model currentModel = Model(objectNames[0], savedTriangle, modelStartPointer, modelEndPointer,triangleCount);
+		models.push_back(currentModel);
+		std::cout << currentModel.modelName << std::endl;
+		std::cout << currentModel.modelStartPointer << std::endl;
+		std::cout << currentModel.modelEndPointer << std::endl;
+		std::cout << currentModel.countTriangles << std::endl;
+	}
+
+
+
+
+
 	return savedTriangle;
 }
-
 
 void utilityFunctions::applyOffset(std::vector<ModelTriangle> &triangles, glm::vec3 offset) {
 	for (auto&& triangle : triangles) {
@@ -147,9 +181,9 @@ void utilityFunctions::enableApplyShade(std::vector<ModelTriangle> &triangles) {
 	}
 }
 
-void utilityFunctions::loadModel(std::string objFile, std::string matFile, std::vector<ModelTriangle> &triangles, std::map<std::string,Colour> &colourMap, float scaleFactor, int modelID) {
+void utilityFunctions::loadModel(std::string objFile, std::string matFile, std::vector<ModelTriangle> &triangles, std::map<std::string,Colour> &colourMap, float scaleFactor, int modelID, std::vector<Model> &models) {
 	colourMap = readMatFile(matFile, colourMap);
-	triangles = readObjFile(objFile, triangles, scaleFactor, colourMap,modelID);
+	triangles = readObjFile(objFile, triangles, scaleFactor, colourMap,modelID,models);
 }
 
 std::vector<float> utilityFunctions::interpolateSingleFloats(float from, float to, int numberOfValues) {

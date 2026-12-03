@@ -5,6 +5,7 @@
 #include <Colour.h>
 
 
+
 #include <map>
 #include <iostream>
 #include <vector>
@@ -12,6 +13,7 @@
 #include <glm/gtx/io.hpp> // allows you to output vec3 in standard output.
 #include <filesystem>
 
+#include "TextureMap.h"
 #include "../libs/sdw/CanvasTriangle.h"
 
 struct Colour;
@@ -30,7 +32,10 @@ int frameCounter = 0;
 
 // // Core 3D rendering data structures (for when we eventually get around to working in 3D ;o)
 std::vector<ModelTriangle> triangles; // week 4
-std::vector <ModelTriangle> sphereTriangles;
+std::vector<Model> models;
+std::vector <uint32_t> textureMap;
+
+
 std::map<std::string, Colour> colourPalette;
 glm::vec3 cameraPosition(0.0, 0.0, 4.0); // camera centered in the x and  y dimension but stepped a 'back a bit' in the z
 glm::vec3 up(0.0f, 1.0f, 0.0f);
@@ -45,7 +50,7 @@ int triangleInd = 0;
 
 //Renderers
 RasterisedRenderer rasterisedRenderer = RasterisedRenderer(cameraPosition, lightPosition, cameraOrientation, focalLength, colourPalette, triangles, zDepthBuffer);
-RayTracedRenderer rayTracedRenderer = RayTracedRenderer(cameraPosition, lightPosition, cameraOrientation, focalLength, colourPalette, triangles);
+RayTracedRenderer rayTracedRenderer = RayTracedRenderer(cameraPosition, lightPosition, cameraOrientation, focalLength, colourPalette, triangles, models ,textureMap);
 Renderer* currentRenderer = &rayTracedRenderer; // pointer to current renderer
 
 
@@ -135,24 +140,22 @@ int main(int argc, char *argv[]) {
 	std::string sphereObj = "../src/models/sphere.obj";
 	std::string sphereMat = "../src/models/sphere.mtl";
 
+	std::string texture = "../src/textures/texture.ppm";
+	TextureMap texture_map = TextureMap(texture);
+
 
 	float scaleFactor = 0.35;
 
+	utilityFunctions::loadModel(objFile, matFile, triangles, colourPalette, scaleFactor,1,models);
+	utilityFunctions::loadModel(tallFile, matFile, triangles, colourPalette, scaleFactor,2,models);
+	utilityFunctions::loadModel(shortFile, matFile, triangles, colourPalette, scaleFactor,3,models);
+	utilityFunctions::loadModel(sphereObj, sphereMat, triangles, colourPalette, 0.3,4,models);
 
-	utilityFunctions::loadModel(objFile, matFile, triangles, colourPalette, scaleFactor,1);
-	utilityFunctions::loadModel(tallFile, matFile, triangles, colourPalette, scaleFactor,1);
-	utilityFunctions::loadModel(shortFile, matFile, triangles, colourPalette, scaleFactor,1);
+	models[2].applyOffset(glm::vec3(0.1f,0.0f,0.0f));
+	models[3].applyOffset(glm::vec3(-0.5f, -1.1f, 0.6f));
+	models[3].setGourardShade(true);
+	models[3].setPhongShade(true);
 
-	utilityFunctions::loadModel(sphereObj, sphereMat, sphereTriangles, colourPalette, 0.3,2);
-	glm::vec3 sphereOffset = glm::vec3(-0.5f, -1.1f, 0.5f);
-
-	utilityFunctions::applyOffset(sphereTriangles, sphereOffset);
-	utilityFunctions::enableApplyShade(sphereTriangles);
-
-	triangles.insert(triangles.end(),
-		 std::make_move_iterator(sphereTriangles.begin()),
-		 std::make_move_iterator(sphereTriangles.end()));
-	sphereTriangles.clear();
 
 
 	// colourPalette = utilityFunctions::readMatFile(matFile, colourPalette);
