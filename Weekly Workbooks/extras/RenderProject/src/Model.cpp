@@ -6,10 +6,10 @@
 #include "Model.h"
 
 
-Model::Model(std::string modelName,std::vector<ModelTriangle>&  triangles) :
-        modelName(modelName), triangles(triangles),colours(),modelStartPointer(),modelEndPointer(),countTriangles() {}
+Model::Model(std::string modelName,std::vector<ModelTriangle>& triangles, int modelStartPointer, int modelEndPointer, int triangleCount) :
+        modelName(modelName), triangles(triangles),colours(),modelStartPointer(modelStartPointer),modelEndPointer(modelEndPointer),countTriangles(triangleCount) {}
 
-void Model::applyOffset(std::vector<ModelTriangle> &triangles, glm::vec3 offset) {
+void Model::applyOffset(glm::vec3 offset) {
     for (int tri = modelStartPointer; tri <= modelStartPointer + countTriangles-1; tri++) {
         for (auto&& vertex : triangles[tri].vertices) {
             vertex += offset;
@@ -18,14 +18,14 @@ void Model::applyOffset(std::vector<ModelTriangle> &triangles, glm::vec3 offset)
 }
 
 // decides whether a model uses gourard and phong shading
-void Model::setGourardShade(std::vector<ModelTriangle> &triangles, bool gourardShade) {
+void Model::setGourardShade(bool gourardShade) {
     for (int tri = modelStartPointer; tri <= modelStartPointer + countTriangles-1; tri++) {
         triangles[tri].gourardShadeTriangle = gourardShade;
     }
 }
 
 // decides whether a model uses gourard and phong shading
-void Model::setPhongShade(std::vector<ModelTriangle> &triangles, bool phongShade) {
+void Model::setPhongShade(bool phongShade) {
     for (int tri = modelStartPointer; tri <= modelStartPointer + countTriangles-1; tri++) {
         triangles[tri].phongShadeTriangle = phongShade;
     }
