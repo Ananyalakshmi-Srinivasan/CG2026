@@ -5,6 +5,7 @@
 #include "CanvasTriangle.h"
 #include <Colour.h>
 #include <map>
+#include "Model.h"
 
 #include <glm/glm.hpp>
 #include <glm/gtx/io.hpp>
@@ -19,6 +20,7 @@ class RasterisedRenderer: public Renderer {
       const float& focalLength;
       const std::map<std::string, Colour>& colourPalette;
       const std::vector<ModelTriangle>& triangles;
+      const std::vector<Model>& models;
       std::vector<float>& zDepthBuffer;
       int triangleInd;
       bool drawWireframe;

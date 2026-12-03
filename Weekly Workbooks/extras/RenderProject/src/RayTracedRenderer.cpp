@@ -1,16 +1,18 @@
 #include "RayTracedRenderer.h"
 #include "utilityFunctions.h"
 #include <Colour.h>
-#include <complex>
-#include <map>
-#include <vector>
-
-#include <glm/glm.hpp>
-#include <glm/gtx/io.hpp>
 
 #include "../libs/sdw/DrawingWindow.h"
 #include "../libs/sdw/ModelTriangle.h"
 #include "../libs/sdw/RayTriangleIntersection.h"
+#include "TextureMap.h"
+
+#include <complex>
+#include <map>
+#include <vector>
+#include <glm/glm.hpp>
+
+
 
 class DrawingWindow;
 
@@ -20,6 +22,7 @@ class DrawingWindow;
 void RayTracedRenderer::draw(DrawingWindow &window) {
 	window.clearPixels(); //--> this empties the screen.
 	glm::mat3 rotationMatrix = utilityFunctions::panMatrix(0.05);
+
 
 	if (orbit == true) {
 		glm::vec3 centreOfScene(0.0,0.0,0.0);
@@ -44,13 +47,13 @@ void RayTracedRenderer::draw(DrawingWindow &window) {
 				float brightness = fmax(diffuse,specular);
 				brightness = fmax(brightness,minBrightness);
 
-				if (gourardShade && intersection.intersectedTriangle.applyShading == true) { // shading should only apply to sphere. if intersected triangle . shaded = true apply this.
+				if (gourardShade && intersection.intersectedTriangle.gourardShadeTriangle == true) { // shading should only apply to sphere. if intersected triangle . shaded = true apply this.
 					float brightnessFloat= gourardShading(lightPosition, intersection);
 					brightness = fmax(brightnessFloat,specular);
 					brightness = fmax(brightnessFloat,minBrightness);
 				}
 
-				if (phongShade && intersection.intersectedTriangle.applyShading == true) {
+				if (phongShade && intersection.intersectedTriangle.phongShadeTriangle == true) {
 					float brightnessFloat = phongShading(lightPosition, intersection);
 					brightness = fmax(brightnessFloat,specular);
 					brightness = fmax(brightnessFloat,minBrightness);
@@ -99,6 +102,11 @@ float RayTracedRenderer::gourardShading(glm::vec3 lightPosition, RayTriangleInte
 
 	return barycentricIllumination;
 }
+
+TexturePoint RayTracedRenderer::textureTriangle(RayTriangleIntersection intersection, std::string textureFile) {
+
+}
+
 
 float RayTracedRenderer::getPointBrightness(glm::vec3 lightPosition, glm::vec3 intersectionPoint) {
 	float distanceFromLight = glm::length(lightPosition-intersectionPoint); // this is r.

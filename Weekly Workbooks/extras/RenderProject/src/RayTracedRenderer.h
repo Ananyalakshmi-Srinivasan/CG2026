@@ -1,13 +1,14 @@
 #pragma once
 #include "utilityFunctions.h"
 #include "Renderer.h"
-#include "CanvasPoint.h"
-#include "CanvasTriangle.h"
+#include "Model.h"
 #include <Colour.h>
 #include <map>
 #include "../libs/sdw/RayTriangleIntersection.h"
 #include <glm/glm.hpp>
 #include <glm/gtx/io.hpp>
+
+#include "TextureMap.h"
 
 
 class RayTracedRenderer: public Renderer {
@@ -18,6 +19,8 @@ class RayTracedRenderer: public Renderer {
       const float& focalLength;
       const std::map<std::string, Colour>& colourPalette;
       const std::vector<ModelTriangle>& triangles;
+      const TextureMap textureTriangle;
+      const std::vector<Model>& models;
       int cornellBoxEnd;
       int sphereEnd;
 
@@ -49,9 +52,9 @@ class RayTracedRenderer: public Renderer {
 
     // constructor of raytraced renderer
       RayTracedRenderer(glm::vec3 &cameraPosition_, glm::vec3 &lightPosition_, glm::mat3 &cameraOrientation_, float &focalLength_,
-                       const std::map<std::string, Colour> &colourPalette_, const std::vector<ModelTriangle> &triangles_) :
+                       const std::map<std::string, Colour> &colourPalette_, const std::vector<ModelTriangle> &triangles_, const std::vector<Model> models_ ,TextureMap &textureTriangle_) :
                        cameraPosition(cameraPosition_), lightPosition(lightPosition_), cameraOrientation(cameraOrientation_),
-                       focalLength(focalLength_), colourPalette(colourPalette_),triangles(triangles_),orbit(false), lookAt(false) {}
+                       focalLength(focalLength_), colourPalette(colourPalette_),triangles(triangles_),orbit(false), lookAt(false), textureTriangle(textureTriangle_), models(models_)  {}
 
 };
 
