@@ -3,9 +3,7 @@
 #include "utilityFunctions.h"
 #include "RayTracedRenderer.h"
 #include <Colour.h>
-
-
-
+#include "Model.h"
 #include <map>
 #include <iostream>
 #include <vector>
@@ -33,8 +31,6 @@ int frameCounter = 0;
 // // Core 3D rendering data structures (for when we eventually get around to working in 3D ;o)
 std::vector<ModelTriangle> triangles; // week 4
 std::vector<Model> models;
-std::vector <uint32_t> textureMap;
-
 
 std::map<std::string, Colour> colourPalette;
 glm::vec3 cameraPosition(0.0, 0.0, 4.0); // camera centered in the x and  y dimension but stepped a 'back a bit' in the z
@@ -42,6 +38,7 @@ glm::vec3 up(0.0f, 1.0f, 0.0f);
 glm::vec3 right(1.0f, 0.0f, 0.0f);
 glm::vec3 forward(0.0f, 0.0f, -1.0f);
 glm::mat3 cameraOrientation(right, up, forward);
+TextureMap texture_map;
 
 glm::vec3 lightPosition(0.0,0.8,0.0);
 float focalLength = 2.0; // setting the focal length at 2.0 positions the image plane halfway between the camera and the centre of the model.
@@ -49,8 +46,8 @@ std::vector <float> zDepthBuffer(WIDTH*HEIGHT, 0.0);
 int triangleInd = 0;
 
 //Renderers
-RasterisedRenderer rasterisedRenderer = RasterisedRenderer(cameraPosition, lightPosition, cameraOrientation, focalLength, colourPalette, triangles, zDepthBuffer);
-RayTracedRenderer rayTracedRenderer = RayTracedRenderer(cameraPosition, lightPosition, cameraOrientation, focalLength, colourPalette, triangles, models ,textureMap);
+RasterisedRenderer rasterisedRenderer = RasterisedRenderer(cameraPosition, lightPosition, cameraOrientation, focalLength, colourPalette, triangles, zDepthBuffer,models);
+RayTracedRenderer rayTracedRenderer = RayTracedRenderer(cameraPosition, lightPosition, cameraOrientation, focalLength, colourPalette, triangles, models,texture_map);
 Renderer* currentRenderer = &rayTracedRenderer; // pointer to current renderer
 
 
@@ -133,15 +130,13 @@ void handleEvent(SDL_Event event, DrawingWindow &window) {
 int main(int argc, char *argv[]) {
 	SDL_Event event;
 	// if i run with make file (i.e. terminal) relative path for these  won't lead to a render?
-	std::string matFile = "../src/models/cornellBox/cornell-box.mtl";
-	std::string objFile = "../src/models/cornellBox/cornell-box.obj";
+	std::string matFile = "../src/models/cornellBox/textured-cornell-box.mtl";
+	std::string objFile = "../src/models/cornellBox/textured-cornell-box.obj";
 	std::string tallFile = "../src/models/cornellBox/tall-box.obj";
 	std::string shortFile = "../src/models/cornellBox/short-box.obj";
 	std::string sphereObj = "../src/models/sphere.obj";
 	std::string sphereMat = "../src/models/sphere.mtl";
 
-	std::string texture = "../src/textures/texture.ppm";
-	TextureMap texture_map = TextureMap(texture);
 
 
 	float scaleFactor = 0.35;
@@ -151,12 +146,13 @@ int main(int argc, char *argv[]) {
 	utilityFunctions::loadModel(shortFile, matFile, triangles, colourPalette, scaleFactor,3,models);
 	utilityFunctions::loadModel(sphereObj, sphereMat, triangles, colourPalette, 0.3,4,models);
 
-	models[2].applyOffset(glm::vec3(0.1f,0.0f,0.0f));
+	//models[2].applyOffset(glm::vec3(0.1f,0.0f,0.0f));
 	models[3].applyOffset(glm::vec3(-0.5f, -1.1f, 0.6f));
 	models[3].setGourardShade(true);
 	models[3].setPhongShade(true);
 
-
+	std::string texture = "../src/models/cornellBox/texture.ppm";
+	texture_map = TextureMap(texture);
 
 	// colourPalette = utilityFunctions::readMatFile(matFile, colourPalette);
 	// triangles = utilityFunctions::readObjFile(objFile, triangles, scaleFactor, colourPalette);

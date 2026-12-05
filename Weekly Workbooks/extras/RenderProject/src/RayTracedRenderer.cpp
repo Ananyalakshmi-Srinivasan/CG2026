@@ -23,7 +23,6 @@ void RayTracedRenderer::draw(DrawingWindow &window) {
 	window.clearPixels(); //--> this empties the screen.
 	glm::mat3 rotationMatrix = utilityFunctions::panMatrix(0.05);
 
-
 	if (orbit == true) {
 		glm::vec3 centreOfScene(0.0,0.0,0.0);
 		cameraPosition = utilityFunctions::orbit(cameraPosition, centreOfScene,rotationMatrix);
@@ -40,31 +39,41 @@ void RayTracedRenderer::draw(DrawingWindow &window) {
 			RayTriangleIntersection intersection = getClosestIntersection(rayDirection, cameraPosition, triangles);
 
 			if (intersection.distanceFromCamera != -1.0) {
-				Colour intersectionColour;
-				float minBrightness = 0.2;
-				float diffuse = diffuseLighting(lightPosition, intersection.intersectionPoint, intersection.intersectedTriangle.normal);
-				double specular = specularLighting(lightPosition, intersection.intersectionPoint, rayDirection, intersection.intersectedTriangle.normal);
-				float brightness = fmax(diffuse,specular);
-				brightness = fmax(brightness,minBrightness);
 
-				if (gourardShade && intersection.intersectedTriangle.gourardShadeTriangle == true) { // shading should only apply to sphere. if intersected triangle . shaded = true apply this.
-					float brightnessFloat= gourardShading(lightPosition, intersection);
-					brightness = fmax(brightnessFloat,specular);
-					brightness = fmax(brightnessFloat,minBrightness);
+				if (intersection.intersectedTriangle.applyTexture == true) {
+					window.setPixelColour(x, y, textureTriangle(intersection));
+				} else {
+					Colour intersectionColour;
+					float minBrightness = 0.2;
+					float diffuse = diffuseLighting(lightPosition, intersection.intersectionPoint, intersection.intersectedTriangle.normal);
+					double specular = specularLighting(lightPosition, intersection.intersectionPoint, rayDirection, intersection.intersectedTriangle.normal);
+					float brightness = fmax(diffuse,specular);
+					brightness = fmax(brightness,minBrightness);
+
+					if (gourardShade && intersection.intersectedTriangle.gourardShadeTriangle == true) { // shading should only apply to sphere. if intersected triangle . shaded = true apply this.
+						float brightnessFloat= gourardShading(lightPosition, intersection);
+						brightness = fmax(brightnessFloat,specular);
+						brightness = fmax(brightnessFloat,minBrightness);
+					}
+
+					if (phongShade && intersection.intersectedTriangle.phongShadeTriangle == true) {
+						float brightnessFloat = phongShading(lightPosition, intersection);
+						brightness = fmax(brightnessFloat,specular);
+						brightness = fmax(brightnessFloat,minBrightness);
+					}
+
+					if (hardShadows) intersectionColour = castHardShadows(lightPosition, intersection, brightness, minBrightness,intersectionColour);
+					else intersectionColour = Colour(intersection.intersectedTriangle.colour.red*brightness,
+							intersection.intersectedTriangle.colour.green*brightness, intersection.intersectedTriangle.colour.blue*brightness);
+
+
+
+
+					uint32_t intersectColour = utilityFunctions::convertColourToUint32(intersectionColour);
+
+					window.setPixelColour(x, y, intersectColour);
 				}
 
-				if (phongShade && intersection.intersectedTriangle.phongShadeTriangle == true) {
-					float brightnessFloat = phongShading(lightPosition, intersection);
-					brightness = fmax(brightnessFloat,specular);
-					brightness = fmax(brightnessFloat,minBrightness);
-				}
-
-				if (hardShadows) intersectionColour = castHardShadows(lightPosition, intersection, brightness, minBrightness,intersectionColour);
-				else intersectionColour = Colour(intersection.intersectedTriangle.colour.red*brightness,
-						intersection.intersectedTriangle.colour.green*brightness, intersection.intersectedTriangle.colour.blue*brightness);
-
-				uint32_t intersectColour = utilityFunctions::convertColourToUint32(intersectionColour);
-				window.setPixelColour(x, y, intersectColour);
 			}
 		}
 	}
@@ -103,8 +112,34 @@ float RayTracedRenderer::gourardShading(glm::vec3 lightPosition, RayTriangleInte
 	return barycentricIllumination;
 }
 
-TexturePoint RayTracedRenderer::textureTriangle(RayTriangleIntersection intersection, std::string textureFile) {
+uint32_t RayTracedRenderer::textureTriangle(RayTriangleIntersection intersection) {
 
+	glm::vec2 texDimensions = glm::vec2(textureMap.width, textureMap.height);
+	glm::vec2 t0 = glm::vec2 (intersection.intersectedTriangle.texturePoints[0].x, intersection.intersectedTriangle.texturePoints[0].y)*texDimensions;
+	glm::vec2 t1 = glm::vec2 (intersection.intersectedTriangle.texturePoints[1].x, intersection.intersectedTriangle.texturePoints[1].y)*texDimensions;
+	glm::vec2 t2 = glm::vec2 (intersection.intersectedTriangle.texturePoints[2].x, intersection.intersectedTriangle.texturePoints[2].y)*texDimensions;
+
+
+	glm::vec2 point = glm::vec2(intersection.w*t0.x, intersection.w*t0.y) + glm::vec2(intersection.u*t1.x, intersection.u*t1.y) +glm::vec2(intersection.v*t2.x, intersection.v*t2.y);
+	TexturePoint midPoint = TexturePoint(int(point.x), int(point.y));
+
+	if (midPoint.x >= 0 && midPoint.y >= 0 && midPoint.x < textureMap.width && midPoint.y < textureMap.height ) {
+		return textureMap.pixels[textureMap.width*midPoint.y + midPoint.x];
+	}
+
+	return 0;
+}
+
+TexturePoint RayTracedRenderer::projectVertexOntoTexture(glm::vec3 vertexPos) {
+
+	TexturePoint twoDPoint;
+
+	float u = textureMap.width + (vertexPos.x / vertexPos.z);
+	float v = textureMap.height - ((vertexPos.y/ vertexPos.z));
+
+	twoDPoint = TexturePoint(round(u),round(v));
+
+	return twoDPoint;
 }
 
 
@@ -161,20 +196,10 @@ double RayTracedRenderer::specularLighting(glm::vec3 lightPosition, glm::vec3 in
 // 	float intensity = 0.25*PI*distanceFromLight*distanceFromLight); // 1/4pi because max intensity/brightness is 1.
 // } does circular prettiness :)
 
-
 // cornell box obj.
 glm::vec3 RayTracedRenderer::transposePlaneCoordsToRay(glm::vec3 planePoint, float scaleFactor) {
 	float x=planePoint.x -WIDTH/2;
 	float y= HEIGHT/2-planePoint.y; //otherwise box is upside down.
-	glm::vec3 rayDirection = glm::vec3(x, y, planePoint.z*scaleFactor); // inverting  z coordinate to work with forward orientation.
-	glm::vec3 rayNormalised = glm::normalize(rayDirection);
-
-	return cameraOrientation*rayNormalised;
-}
-
-glm::vec3 RayTracedRenderer::transposeSphereCoordsToRay(glm::vec3 planePoint, float scaleFactor) {
-	float x=planePoint.x- WIDTH/2;
-	float y=HEIGHT-planePoint.y; //otherwise box is upside down.
 	glm::vec3 rayDirection = glm::vec3(x, y, planePoint.z*scaleFactor); // inverting  z coordinate to work with forward orientation.
 	glm::vec3 rayNormalised = glm::normalize(rayDirection);
 

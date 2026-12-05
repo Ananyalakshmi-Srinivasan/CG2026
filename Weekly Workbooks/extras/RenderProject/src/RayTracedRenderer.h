@@ -19,8 +19,8 @@ class RayTracedRenderer: public Renderer {
       const float& focalLength;
       const std::map<std::string, Colour>& colourPalette;
       const std::vector<ModelTriangle>& triangles;
-      const TextureMap textureTriangle;
       const std::vector<Model>& models;
+      const TextureMap& textureMap;
       int cornellBoxEnd;
       int sphereEnd;
 
@@ -39,7 +39,6 @@ class RayTracedRenderer: public Renderer {
       Colour castHardShadows(glm::vec3 lightPosition, RayTriangleIntersection intersection, float brightness, float minBrightness,Colour intensityAdjustedColour);
       std::vector<RayTriangleIntersection> sortPointsByT(std::vector<RayTriangleIntersection>  unsortedIntersections);
       glm::vec3 transposePlaneCoordsToRay(glm::vec3 planePoint, float scaleFactor );
-      glm::vec3 transposeSphereCoordsToRay(glm::vec3 planePoint, float scaleFactor);
       //diffuse lighting + support functions
       float diffuseLighting(glm::vec3 lightPosition, glm::vec3 intersection, glm::vec3 normal);
       float getPointBrightness(glm::vec3 lightPosition, glm::vec3 intersectionPoint);
@@ -50,11 +49,19 @@ class RayTracedRenderer: public Renderer {
       float phongShading(glm::vec3 lightPosition, RayTriangleIntersection intersection);
       float gourardShading(glm::vec3 lightPosition, RayTriangleIntersection intersection);
 
+      TexturePoint projectVertexOntoTexture(glm::vec3 vertexPos);
+
+
+      uint32_t textureTriangle(RayTriangleIntersection intersection);
+
+
+
+
     // constructor of raytraced renderer
       RayTracedRenderer(glm::vec3 &cameraPosition_, glm::vec3 &lightPosition_, glm::mat3 &cameraOrientation_, float &focalLength_,
-                       const std::map<std::string, Colour> &colourPalette_, const std::vector<ModelTriangle> &triangles_, const std::vector<Model> models_ ,TextureMap &textureTriangle_) :
+                       const std::map<std::string, Colour> &colourPalette_, const std::vector<ModelTriangle> &triangles_, const std::vector<Model> models_, const TextureMap &textureMap_) :
                        cameraPosition(cameraPosition_), lightPosition(lightPosition_), cameraOrientation(cameraOrientation_),
-                       focalLength(focalLength_), colourPalette(colourPalette_),triangles(triangles_),orbit(false), lookAt(false), textureTriangle(textureTriangle_), models(models_)  {}
+                       focalLength(focalLength_), colourPalette(colourPalette_),triangles(triangles_), models(models_), textureMap(textureMap_) ,orbit(false), lookAt(false)  {}
 
 };
 

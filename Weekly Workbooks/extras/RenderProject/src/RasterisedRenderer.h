@@ -52,9 +52,9 @@ class RasterisedRenderer: public Renderer {
 
       // constructor of rasterised renderer
       RasterisedRenderer(glm::vec3 &cameraPosition_, glm::vec3 &lightPosition_,  glm::mat3 &cameraOrientation_, float &focalLength_,
-                         const std::map<std::string, Colour> &colourPalette_, const std::vector<ModelTriangle> &triangles_, std::vector<float> &zDepthBuffer_) :
+                         const std::map<std::string, Colour> &colourPalette_, const std::vector<ModelTriangle> &triangles_, std::vector<float> &zDepthBuffer_, std::vector<Model> &models_) :
                          cameraPosition(cameraPosition_), lightPosition(lightPosition_), cameraOrientation(cameraOrientation_),
-                         focalLength(focalLength_), colourPalette(colourPalette_),triangles(triangles_),zDepthBuffer(zDepthBuffer_), orbit(false), lookAt(false) {}
+                         focalLength(focalLength_), colourPalette(colourPalette_),triangles(triangles_),zDepthBuffer(zDepthBuffer_), models(models_),orbit(false), lookAt(false) {}
 };
 
 
