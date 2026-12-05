@@ -41,4 +41,8 @@ void Model::setApplyTexture(std::vector<ModelTriangle> &triangles, bool applyTex
     for (int tri = modelStartPointer; tri <= modelStartPointer + countTriangles-1; tri++) {
         triangles[tri].applyTexture = applyTexture;
     }
+}void Model::setApplyTexture(bool applyTexture, ModelTriangle triangle) {
+    triangle.applyTexture = applyTexture;
 }
+
+
