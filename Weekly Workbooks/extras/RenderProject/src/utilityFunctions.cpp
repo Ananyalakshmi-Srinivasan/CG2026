@@ -46,17 +46,17 @@ std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, s
 	std::ifstream file(filename); // read file
 	std::string currentLine; // string to store each line
 	std::vector<glm::vec3> verticesList; // stores verticies
+	std::vector<glm::vec2> vertexTextures;
 	std::vector<glm::vec3> normalsList;
 	std::vector<float> vertexList;
+
 	Colour currentColour = Colour(255,255,255);
 	std::map<std::vector<int>, Colour> faces;
-	std::map<glm::vec3, glm::vec3> normalMap;
+	std::map<std::vector<int>, std::vector<int>> faceTextures; //
 
 	std::vector<std::string> objectNames;
 	int modelStartPointer = savedTriangle.size();
 	int triangleCount = 0;
-
-
 
 
 	while (getline (file, currentLine)) {
@@ -73,34 +73,58 @@ std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, s
 		}
 
 		if (currentLine[0] == 'v') {
-			glm::vec3 vertices;
+			if (currentLine[1] == 't') {
+				glm::vec2 textures;
+				std::vector<std::string> lineTokens = split(currentLine, ' ');
+				for (int i = 1; i <= lineTokens.size(); i++) { // should always be 3.
+					if (lineTokens[i] == "t") continue;  // avoid first letter
+					if (i == 1) textures.x = std::stof(lineTokens[i]);
+					if (i == 2) textures.y = std::stof(lineTokens[i]);
+				}
+				vertexTextures.push_back(textures);
 
-			std::vector<std::string> lineTokens = split(currentLine, ' ');
+			} else {
+				glm::vec3 vertices;
 
-			for (int i = 1; i <= lineTokens.size(); i++) { // should always be 3.
-				if (lineTokens[i] == "v") continue;  // avoid first letter
-				// stof --> string to float.
-				// scale factor --> avoids bunnyzilla
+				std::vector<std::string> lineTokens = split(currentLine, ' ');
 
-				if (i == 1) vertices.x = std::stof(lineTokens[i]) * scaleFactor;
-				if (i == 2) vertices.y = std::stof(lineTokens[i]) * scaleFactor;
-				if (i == 3) vertices.z = std::stof(lineTokens[i]) * scaleFactor;
+				for (int i = 1; i <= lineTokens.size(); i++) { // should always be 3.
+					if (lineTokens[i] == "v") continue;  // avoid first letter
+					// stof --> string to float.
+					// scale factor --> avoids bunnyzilla
+
+					if (i == 1) vertices.x = std::stof(lineTokens[i]) * scaleFactor;
+					if (i == 2) vertices.y = std::stof(lineTokens[i]) * scaleFactor;
+					if (i == 3) vertices.z = std::stof(lineTokens[i]) * scaleFactor;
+				}
+				verticesList.push_back(vertices);
 			}
-			verticesList.push_back(vertices);
-
 		} else if (currentLine[0] == 'f') {
 			std::vector<int> newFace;
+			std::vector<int> faceText;
 			std::vector<std::string> lineTokens = split(currentLine, ' ');
 
 			// tokens are formatted like '2/'; make sure we only get the number
 			for (const auto& token : lineTokens) {
 				if (token == "f") continue;  // avoid first letter
 				// must split tokens again to get rid of //
+				// std::cout << token << std::endl;
 				std::vector<std::string> splitToken = split(token, '/');
 				if (!splitToken.empty() && !splitToken[0].empty()) {
 					int vertexNumber = std::stoi(splitToken[0]);
 					//vertices in OBJ are indexed from 1 --> hence when fetching the vertices from vertex list, subtract one from the index stored in the face list.
 					newFace.push_back(vertexNumber-1); // push the index of the side to the vectorList
+
+					if (!splitToken[1].empty()) {
+						int textNumber = std::stoi(splitToken[1]);
+						faceText.push_back(textNumber-1);
+						faceTextures.insert({newFace, faceText});
+						//TODO: map face to texture.
+					} else {
+						faceText.push_back(-1);
+						faceTextures.insert({newFace, faceText});
+					}
+
 				}
 			}
 			faces.insert({newFace, currentColour});
@@ -123,8 +147,22 @@ std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, s
 			counter++;
 		}
 
+		std::vector<int> textures = faceTextures.find(face)->second;
+		if (textures[0] != -1) {
+			int texCounter = 0;
+			for (const auto& textIndex : textures) {
+				TexturePoint texPoint = TexturePoint(vertexTextures[textIndex].x, vertexTextures[textIndex].y);
+				modelTriangle.texturePoints[texCounter] = texPoint;
+				texCounter++;
+			}
+			modelTriangle.applyTexture = true;
+		}
+
+
 		modelTriangle.normal = glm::normalize(glm::cross((modelTriangle.vertices[1]-modelTriangle.vertices[0]),modelTriangle.vertices[2]-modelTriangle.vertices[0]));
 		modelTriangle.colour = colour;
+
+
 		for (const auto& vertexIndex : face) {
 			normalsList[vertexIndex] += modelTriangle.normal; // calculated the sum of vertexNormals for each vertex MUST normalise after.
 		}
@@ -143,29 +181,28 @@ std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, s
 	}
 
     int modelEndPointer = modelStartPointer + triangleCount -1;
+
 	if (objectNames.size() > 1) {
 		Model currentModel = Model("Room", savedTriangle, modelStartPointer, modelEndPointer, triangleCount);
-		std::cout << currentModel.modelName << std::endl;
-		std::cout << currentModel.modelStartPointer << std::endl;
-		std::cout << currentModel.modelEndPointer << std::endl;
-		std::cout << currentModel.countTriangles << std::endl;
+		// std::cout << currentModel.modelName << std::endl;
+		// std::cout << currentModel.modelStartPointer << std::endl;
+		// std::cout << currentModel.modelEndPointer << std::endl;
+		// std::cout << currentModel.countTriangles << std::endl;
+		currentModel.modelID = modelID;
 
 		models.push_back(currentModel);
 	} else {
 		Model currentModel = Model(objectNames[0], savedTriangle, modelStartPointer, modelEndPointer,triangleCount);
+		currentModel.modelID = modelID;
 		models.push_back(currentModel);
-		std::cout << currentModel.modelName << std::endl;
-		std::cout << currentModel.modelStartPointer << std::endl;
-		std::cout << currentModel.modelEndPointer << std::endl;
-		std::cout << currentModel.countTriangles << std::endl;
+		// std::cout << currentModel.modelName << std::endl;
+		// std::cout << currentModel.modelStartPointer << std::endl;
+		// std::cout << currentModel.modelEndPointer << std::endl;
+		// std::cout << currentModel.countTriangles << std::endl;
 	}
-
-
-
-
-
 	return savedTriangle;
 }
+
 
 void utilityFunctions::applyOffset(std::vector<ModelTriangle> &triangles, glm::vec3 offset) {
 	for (auto&& triangle : triangles) {

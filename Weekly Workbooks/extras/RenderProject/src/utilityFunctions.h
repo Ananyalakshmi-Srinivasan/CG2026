@@ -27,6 +27,8 @@ class utilityFunctions {
       static glm::mat3 tiltMatrix(float angle);
       static glm::mat3 rollMatrix(float angle);
 
+      // static Model getModelByID(std::vector<Model> &models, int modelID);
+
       static void applyOffset(std::vector<ModelTriangle> &triangles ,glm::vec3 offset);
       static void enableApplyShade(std::vector<ModelTriangle> &triangles);
 
