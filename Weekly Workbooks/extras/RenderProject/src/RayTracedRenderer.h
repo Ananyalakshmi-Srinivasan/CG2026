@@ -20,6 +20,7 @@ class RayTracedRenderer: public Renderer {
       const std::map<std::string, Colour>& colourPalette;
       const std::vector<ModelTriangle>& triangles;
       const std::vector<Model>& models;
+      std::vector <glm::vec3> lightPositions;
       const TextureMap& textureMap;
       int cornellBoxEnd;
       int sphereEnd;
@@ -36,7 +37,12 @@ class RayTracedRenderer: public Renderer {
 
       void draw(DrawingWindow &window) override;
       RayTriangleIntersection getClosestIntersection(glm::vec3 rayDirection, glm::vec3 cameraPosition, std::vector<ModelTriangle> triangles);
+
       Colour castHardShadows(glm::vec3 lightPosition, RayTriangleIntersection intersection, float brightness, float minBrightness,Colour intensityAdjustedColour);
+      Colour castSoftShadows(glm::vec3 lightPosition, RayTriangleIntersection intersection, float brightness, float minBrightness,Colour intensityAdjustedColour);
+
+      void initialiseLightArray(glm::vec3 lightPosition, int numberOfLights);
+
       std::vector<RayTriangleIntersection> sortPointsByT(std::vector<RayTriangleIntersection>  unsortedIntersections);
       glm::vec3 transposePlaneCoordsToRay(glm::vec3 planePoint, float scaleFactor );
       //diffuse lighting + support functions

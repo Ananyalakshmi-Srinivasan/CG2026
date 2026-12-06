@@ -32,6 +32,9 @@ class Model {
       void setGourardShade(bool gourardShade);
       void setPhongShade(bool phongShade);
       void setApplyReflection(std::vector<ModelTriangle> &triangles, bool applyReflection);
+
+      void setApplyTexture(std::vector<ModelTriangle> &triangles, bool applyTexture);
+
       void setApplyTexture(bool applyTexture, ModelTriangle triangle);
 
       void activateTextureForSpecificColour(ModelTriangle triangle);

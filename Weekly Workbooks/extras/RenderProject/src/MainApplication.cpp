@@ -34,6 +34,8 @@ std::vector<Model> models;
 
 std::map<std::string, Colour> colourPalette;
 glm::vec3 cameraPosition(0.0, 0.0, 4.0); // camera centered in the x and  y dimension but stepped a 'back a bit' in the z
+
+
 glm::vec3 up(0.0f, 1.0f, 0.0f);
 glm::vec3 right(1.0f, 0.0f, 0.0f);
 glm::vec3 forward(0.0f, 0.0f, -1.0f);
@@ -134,22 +136,29 @@ int main(int argc, char *argv[]) {
 	std::string objFile = "../src/models/cornellBox/textured-cornell-box.obj";
 	std::string tallFile = "../src/models/cornellBox/tall-box.obj";
 	std::string shortFile = "../src/models/cornellBox/short-box.obj";
-	std::string sphereObj = "../src/models/sphere.obj";
-	std::string sphereMat = "../src/models/sphere.mtl";
-
+	std::string sphereObj = "../src/models/sphere/sphere.obj";
+	std::string sphereMat = "../src/models/sphere/sphere.mtl";
+	std::string bunnyObj = "../src/models/bunny/bunny.obj";
+	std::string bunnyMat = "../src/models/bunny/bunny.mtl";
 
 
 	float scaleFactor = 0.35;
 
-	utilityFunctions::loadModel(objFile, matFile, triangles, colourPalette, scaleFactor,1,models);
-	utilityFunctions::loadModel(tallFile, matFile, triangles, colourPalette, scaleFactor,2,models);
-	utilityFunctions::loadModel(shortFile, matFile, triangles, colourPalette, scaleFactor,3,models);
-	utilityFunctions::loadModel(sphereObj, sphereMat, triangles, colourPalette, 0.3,4,models);
+	// bunny takes ages :(
+	utilityFunctions::loadModel(bunnyObj, bunnyMat, triangles, colourPalette, 0.3,1,models);
+	utilityFunctions::loadModel(sphereObj, sphereMat, triangles, colourPalette, 0.25,1,models);
+	utilityFunctions::loadModel(objFile, matFile, triangles, colourPalette, scaleFactor,2,models);
+	utilityFunctions::loadModel(tallFile, matFile, triangles, colourPalette, scaleFactor,3,models);
+	utilityFunctions::loadModel(shortFile, matFile, triangles, colourPalette, scaleFactor,4,models);
 
-	//models[2].applyOffset(glm::vec3(0.1f,0.0f,0.0f));
-	models[3].applyOffset(glm::vec3(-0.5f, -1.1f, 0.6f));
-	models[3].setGourardShade(true);
-	models[3].setPhongShade(true);
+	models[0].applyOffset(glm::vec3(0.0f,0.0f,0.5f));
+	models[1].applyOffset(glm::vec3(-0.5f, -1.1f, 0.4f));
+	models[4].applyOffset(glm::vec3(0.1f, 0.0f, 0.0f));
+
+	models[0].setGourardShade(true);//  gourard looks strange on bunny at some points --> maybe expected but phong looks better.
+	models[0].setPhongShade(true);
+	models[1].setGourardShade(true);
+	models[1].setPhongShade(true);
 
 	std::string texture = "../src/models/cornellBox/texture.ppm";
 	texture_map = TextureMap(texture);
