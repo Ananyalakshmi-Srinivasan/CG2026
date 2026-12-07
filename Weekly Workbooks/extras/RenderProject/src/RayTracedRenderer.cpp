@@ -45,6 +45,8 @@ void RayTracedRenderer::draw(DrawingWindow &window) {
 					float brightness = fmax(diffuse,specular);
 					brightness = fmax(brightness,minBrightness);
 
+
+
 					if (gourardShade && intersection.intersectedTriangle.gourardShadeTriangle == true) { // shading should only apply to sphere. if intersected triangle . shaded = true apply this.
 						float brightnessFloat= gourardShading(lightPosition, intersection);
 						brightness = fmax(brightnessFloat,specular);
@@ -52,8 +54,8 @@ void RayTracedRenderer::draw(DrawingWindow &window) {
 					}
 
 					if (phongShade && intersection.intersectedTriangle.phongShadeTriangle == true) {
-						float brightnessFloat = phongShading(lightPosition, intersection);
-						brightness = fmax(brightnessFloat,specular);
+						float brightnessFloat = phongShading(lightPosition, intersection,rayDirection);
+						// brightness = fmax(brightnessFloat,specular);
 						brightness = fmax(brightnessFloat,minBrightness);
 					}
 					if (intersection.intersectedTriangle.applyTexture == true) {
@@ -61,6 +63,9 @@ void RayTracedRenderer::draw(DrawingWindow &window) {
 						intersection.intersectedTriangle.colour = utilityFunctions::convertUint32ToColour(textureColour);
 					}
 					if (hardShadows) intersectionColour = castHardShadows(lightPosition, intersection, brightness, minBrightness,intersectionColour);
+					if (intersection.intersectedTriangle.applyReflection == true) {
+						intersectionColour = reflection(lightPosition, intersection, intersection.intersectedTriangle.normal);
+					}
 					else intersectionColour = Colour(intersection.intersectedTriangle.colour.red*brightness,
 							intersection.intersectedTriangle.colour.green*brightness, intersection.intersectedTriangle.colour.blue*brightness);
 
@@ -95,7 +100,7 @@ Colour RayTracedRenderer::reflection(glm::vec3 lightPosition, RayTriangleInterse
 	return colour;
 }
 
-float RayTracedRenderer::phongShading(glm::vec3 lightPosition, RayTriangleIntersection intersection) {
+float RayTracedRenderer::phongShading(glm::vec3 lightPosition, RayTriangleIntersection intersection, glm::vec3 rayDirection) {
 
    glm::vec3 barycentricNormal = (intersection.intersectedTriangle.vertexNormals[0]*intersection.w + intersection.intersectedTriangle.vertexNormals[1]*intersection.u +
    intersection.intersectedTriangle.vertexNormals[2]*intersection.v);
@@ -103,6 +108,8 @@ float RayTracedRenderer::phongShading(glm::vec3 lightPosition, RayTriangleInters
 	barycentricNormal = glm::normalize(barycentricNormal);
 
     float brightness = diffuseLighting(lightPosition, intersection.intersectionPoint, barycentricNormal);
+	double specular = specularLighting(lightPosition, intersection.intersectionPoint, rayDirection, barycentricNormal);
+	brightness = fmax(brightness,specular);
 	// float angle = getAngleOfIncidence(lightPosition,intersection.intersectionPoint,barycentricNormal);
 	// brightness *= angle;
 
@@ -140,20 +147,7 @@ uint32_t RayTracedRenderer::textureTriangle(RayTriangleIntersection intersection
 	if (midPoint.x >= 0 && midPoint.y >= 0 && midPoint.x < textureMap.width && midPoint.y < textureMap.height ) {
 		return textureMap.pixels[textureMap.width*midPoint.y + midPoint.x];
 	}
-
 	return 0;
-}
-
-TexturePoint RayTracedRenderer::projectVertexOntoTexture(glm::vec3 vertexPos) {
-
-	TexturePoint twoDPoint;
-
-	float u = textureMap.width + (vertexPos.x / vertexPos.z);
-	float v = textureMap.height - ((vertexPos.y/ vertexPos.z));
-
-	twoDPoint = TexturePoint(round(u),round(v));
-
-	return twoDPoint;
 }
 
 float RayTracedRenderer::getPointBrightness(glm::vec3 lightPosition, glm::vec3 intersectionPoint) {
@@ -168,7 +162,7 @@ float RayTracedRenderer::getPointBrightness(glm::vec3 lightPosition, glm::vec3 i
 }
 
 float RayTracedRenderer::getAngleOfIncidence(glm::vec3 lightPosition, glm::vec3 intersectionPoint, glm::vec3 normal) {
-    glm::vec3 vectorToLight = glm::normalize((lightPosition-intersectionPoint));
+    glm::vec3 vectorToLight = glm::normalize(lightPosition-intersectionPoint);
 	float angle = glm::dot(vectorToLight, normal); // negating dot product because for some reason correct window order and light pos doesn't give corect
 	angle = fmax(angle,0.0f);
 	// angle is 1.0 if normal and vector to light are parallel
@@ -193,7 +187,7 @@ double RayTracedRenderer::specularLighting(glm::vec3 lightPosition, glm::vec3 in
 
 	// glm::vec3 reflectedRay = vectorFromLight - glm::vec3(dot,dot,dot)*intersection.intersectedTriangle.normal;
 	double dotViewandReflection = glm::dot(viewVector, reflectedRay);
-	dotViewandReflection = pow(dotViewandReflection,128);
+	dotViewandReflection = pow(dotViewandReflection,256);
 	return dotViewandReflection;
 }
 
@@ -250,35 +244,34 @@ Colour RayTracedRenderer::castHardShadows(glm::vec3 lightPosition, RayTriangleIn
 	return intensityAdjustedColour; // colour by pixel colour if light can see.
 }
 
-void RayTracedRenderer::initialiseLightArray(glm::vec3 lightPosition, int numberOfLights) {
-	// glm::vec3 lightPosition(0.0,0.8,0.0);
-	glm::vec3 left(-0.8,0.8,0.0);
-	glm::vec3 right(0.8,0.8,0.0);
-	glm::vec3 back(0.0,0.8,-0.8);
-	glm::vec3 front(0.0,0.8,0.8);
-
-	// Negative numbers cannot be perfect squares.
-	if (numberOfLights > 1) { // number of lights per side of square --> and this is for non single lights
-		if (numberOfLights % 2 == 0) numberOfLights += 1; //always using odd to have neat centre point.
-		int halfLights = (numberOfLights - 1)/ 2;
-
-		for
-
-
-
-		utilityFunctions::interpolateThreeElementValues(lightPosition, lightPosition, halfLights);
-
-
-	}
-}
-
-Colour RayTracedRenderer::castSoftShadows(glm::vec3 lightPosition, RayTriangleIntersection intersection, float brightness, float minBrightness,Colour intensityAdjustedColour) {
-
-
-
-
-	return intensityAdjustedColour;
-}
+// void RayTracedRenderer::initialiseLightArray(glm::vec3 lightPosition, float offset,int numberOfLights) {
+// 	glm::vec3 left = lightPositiion - glm::vec3(offset,0.0,0.0)
+// 	glm::vec3 right(0.8,0.8,0.0);
+// 	glm::vec3 back(0.0,0.8,-0.8);
+// 	glm::vec3 front(0.0,0.8,0.8);
+//
+// 	// Negative numbers cannot be perfect squares.
+// 	if (numberOfLights > 1) { // number of lights per side of square --> and this is for non single lights
+// 		if (numberOfLights % 2 == 0) numberOfLights += 1; //always using odd to have neat centre point.
+// 		int halfLights = (numberOfLights - 1)/ 2;
+//
+// 		for
+//
+//
+//
+// 		utilityFunctions::interpolateThreeElementValues(lightPosition, lightPosition, halfLights);
+//
+//
+// 	}
+//}
+//
+// Colour RayTracedRenderer::castSoftShadows(glm::vec3 lightPosition, RayTriangleIntersection intersection, float brightness, float minBrightness,Colour intensityAdjustedColour) {
+//
+//
+//
+//
+// 	return intensityAdjustedColour;
+// }
 
 // what happens if no intersection?? --> that's why validation.
 RayTriangleIntersection RayTracedRenderer::getClosestIntersection(glm::vec3 rayDirection, glm::vec3 rayOrigin, std::vector<ModelTriangle> triangles) { //ray Origin is camera or light

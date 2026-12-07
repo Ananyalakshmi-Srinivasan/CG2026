@@ -39,7 +39,7 @@ class RayTracedRenderer: public Renderer {
       RayTriangleIntersection getClosestIntersection(glm::vec3 rayDirection, glm::vec3 cameraPosition, std::vector<ModelTriangle> triangles);
 
       Colour castHardShadows(glm::vec3 lightPosition, RayTriangleIntersection intersection, float brightness, float minBrightness,Colour intensityAdjustedColour);
-      Colour castSoftShadows(glm::vec3 lightPosition, RayTriangleIntersection intersection, float brightness, float minBrightness,Colour intensityAdjustedColour);
+      //Colour castSoftShadows(glm::vec3 lightPosition, RayTriangleIntersection intersection, float brightness, float minBrightness,Colour intensityAdjustedColour);
 
       void initialiseLightArray(glm::vec3 lightPosition, int numberOfLights);
 
@@ -52,13 +52,13 @@ class RayTracedRenderer: public Renderer {
       // specular lighting
       double specularLighting(glm::vec3 lightToVector, glm::vec3 intersectionPoint, glm::vec3 viewVector, glm::vec3 normal);
 
-      float phongShading(glm::vec3 lightPosition, RayTriangleIntersection intersection);
+      float phongShading(glm::vec3 lightPosition, RayTriangleIntersection intersection, glm::vec3 rayDirection);
       float gourardShading(glm::vec3 lightPosition, RayTriangleIntersection intersection);
 
-      TexturePoint projectVertexOntoTexture(glm::vec3 vertexPos);
 
 
       uint32_t textureTriangle(RayTriangleIntersection intersection);
+      Colour  reflection(glm::vec3 lightPosition, RayTriangleIntersection intersection, glm::vec3 rayDirection);
 
 
 

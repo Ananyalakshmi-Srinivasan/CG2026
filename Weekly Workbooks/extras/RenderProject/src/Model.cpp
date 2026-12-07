@@ -31,7 +31,7 @@ void Model::setPhongShade(bool phongShade) {
     }
 }
 
-void Model::setApplyReflection(std::vector<ModelTriangle> &triangles, bool applyReflection) {
+void Model::setApplyReflection(bool applyReflection) {
     for (int tri = modelStartPointer; tri <= modelStartPointer + countTriangles-1; tri++) {
         triangles[tri].applyReflection = applyReflection;
     }

@@ -42,7 +42,7 @@ glm::vec3 forward(0.0f, 0.0f, -1.0f);
 glm::mat3 cameraOrientation(right, up, forward);
 TextureMap texture_map;
 
-glm::vec3 lightPosition(0.0,0.8,0.0);
+glm::vec3 lightPosition(0.0,0.8,0.8);
 float focalLength = 2.0; // setting the focal length at 2.0 positions the image plane halfway between the camera and the centre of the model.
 std::vector <float> zDepthBuffer(WIDTH*HEIGHT, 0.0);
 int triangleInd = 0;
@@ -144,14 +144,13 @@ int main(int argc, char *argv[]) {
 
 	float scaleFactor = 0.35;
 
-	// bunny takes ages :(
-	utilityFunctions::loadModel(bunnyObj, bunnyMat, triangles, colourPalette, 0.3,1,models);
+	utilityFunctions::loadModel(bunnyObj, bunnyMat, triangles, colourPalette, 0.3,1,models); // bunny can't orbit in rasteriser.
 	utilityFunctions::loadModel(sphereObj, sphereMat, triangles, colourPalette, 0.25,1,models);
 	utilityFunctions::loadModel(objFile, matFile, triangles, colourPalette, scaleFactor,2,models);
 	utilityFunctions::loadModel(tallFile, matFile, triangles, colourPalette, scaleFactor,3,models);
 	utilityFunctions::loadModel(shortFile, matFile, triangles, colourPalette, scaleFactor,4,models);
 
-	models[0].applyOffset(glm::vec3(0.0f,0.0f,0.5f));
+	models[0].applyOffset(glm::vec3(0.0f,-0.1f,0.1f));
 	models[1].applyOffset(glm::vec3(-0.5f, -1.1f, 0.4f));
 	models[4].applyOffset(glm::vec3(0.1f, 0.0f, 0.0f));
 
@@ -159,6 +158,7 @@ int main(int argc, char *argv[]) {
 	models[0].setPhongShade(true);
 	models[1].setGourardShade(true);
 	models[1].setPhongShade(true);
+	models[3].setApplyReflection(true);
 
 	std::string texture = "../src/models/cornellBox/texture.ppm";
 	texture_map = TextureMap(texture);

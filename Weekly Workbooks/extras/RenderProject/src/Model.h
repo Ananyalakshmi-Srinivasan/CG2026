@@ -31,7 +31,7 @@ class Model {
       void applyOffset(glm::vec3 offset);
       void setGourardShade(bool gourardShade);
       void setPhongShade(bool phongShade);
-      void setApplyReflection(std::vector<ModelTriangle> &triangles, bool applyReflection);
+      void setApplyReflection(bool applyReflection);
 
       void setApplyTexture(std::vector<ModelTriangle> &triangles, bool applyTexture);
 
