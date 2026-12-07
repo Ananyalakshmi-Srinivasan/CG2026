@@ -73,6 +73,27 @@ void RayTracedRenderer::draw(DrawingWindow &window) {
 		}
 	}
 
+Colour RayTracedRenderer::reflection(glm::vec3 lightPosition, RayTriangleIntersection intersection ,glm::vec3 rayDirection) {
+	glm::vec3 reflectedRay = glm::reflect(rayDirection, intersection.intersectedTriangle.normal); // reflected ray...reflect this vector to get direction
+	//ray origin
+	glm::vec3 rayOrigin = intersection.intersectionPoint + intersection.intersectedTriangle.normal * glm::vec3(0.02,0.02,0.02); // offset so vector starts on surface
+	RayTriangleIntersection reflectionIntersect  = getClosestIntersection(-reflectedRay, rayOrigin, triangles);
+	Colour colour;
+	if ((reflectionIntersect.distanceFromCamera != -1.0)) {
+		float brightness = diffuseLighting(lightPosition,reflectionIntersect.intersectionPoint,reflectionIntersect.intersectedTriangle.normal);
+		float spec = specularLighting(lightPosition,reflectionIntersect.intersectionPoint,reflectedRay,intersection.intersectedTriangle.normal);
+		brightness = fmax(brightness,spec);
+		colour = Colour(reflectionIntersect.intersectedTriangle.colour.red*brightness,reflectionIntersect.intersectedTriangle.colour.green*brightness, reflectionIntersect.intersectedTriangle.colour.blue*brightness);
+		return colour;
+	}
+	float brightness = diffuseLighting(lightPosition,intersection.intersectionPoint,intersection.intersectedTriangle.normal);
+	float spec = specularLighting(lightPosition,intersection.intersectionPoint,rayDirection,reflectionIntersect.intersectedTriangle.normal);
+	brightness = fmax(brightness,spec);
+	colour = Colour(0.1*brightness,0.1*brightness, 0.1*brightness);
+	 // get closest intersection with this reflection vector.
+	 // set colour to the colour of this intersection point.
+	return colour;
+}
 
 float RayTracedRenderer::phongShading(glm::vec3 lightPosition, RayTriangleIntersection intersection) {
 
