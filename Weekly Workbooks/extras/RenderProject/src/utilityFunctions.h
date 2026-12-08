@@ -14,6 +14,9 @@
 class utilityFunctions {
    public:
       static std::vector<ModelTriangle> readObjFile(std::string filename, std::vector<ModelTriangle>& triangles, float scaleFactor,std::map<std::string,Colour>& colourMap, int modelID, std::vector<Model> &model);
+
+      Model getModelFromTriangleIndex(int index, std::vector<Model> models, std::vector<ModelTriangle> triangles);
+
       static std::map<std::string, Colour> readMatFile(std::string filename, std::map<std::string,Colour>& colourTable);
       static void loadModel(std::string objFile, std::string matFile, std::vector<ModelTriangle> &triangles, std::map<std::string,Colour> &colourMap, float scaleFactor, int modelID, std::vector<Model> &model);
       static std::vector<float> interpolateSingleFloats(float from, float to, int numberOfValues);

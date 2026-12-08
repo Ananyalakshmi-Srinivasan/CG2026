@@ -22,6 +22,7 @@ class RayTracedRenderer: public Renderer {
       const std::vector<Model>& models;
       std::vector <glm::vec3> lightPositions;
       const TextureMap& textureMap;
+      const TextureMap& envMap;
       int cornellBoxEnd;
       int sphereEnd;
 
@@ -29,6 +30,8 @@ class RayTracedRenderer: public Renderer {
 
       bool orbit;
       bool lookAt;
+      bool enableReflection = true;
+      bool enableEnvMap = true;
 
       bool hardShadows; // enable hard shadows
       bool gourardShade; // enable gourard shading
@@ -38,7 +41,6 @@ class RayTracedRenderer: public Renderer {
       void draw(DrawingWindow &window) override;
       RayTriangleIntersection getClosestIntersection(glm::vec3 rayDirection, glm::vec3 cameraPosition, std::vector<ModelTriangle> triangles);
 
-      Colour castHardShadows(glm::vec3 lightPosition, RayTriangleIntersection intersection, float brightness, float minBrightness,Colour intensityAdjustedColour);
       //Colour castSoftShadows(glm::vec3 lightPosition, RayTriangleIntersection intersection, float brightness, float minBrightness,Colour intensityAdjustedColour);
 
       void initialiseLightArray(glm::vec3 lightPosition, int numberOfLights);
@@ -54,20 +56,20 @@ class RayTracedRenderer: public Renderer {
 
       float phongShading(glm::vec3 lightPosition, RayTriangleIntersection intersection, glm::vec3 rayDirection);
       float gourardShading(glm::vec3 lightPosition, RayTriangleIntersection intersection);
-
-
+      bool isInShadow(glm::vec3 lightPosition, RayTriangleIntersection intersection);
 
       uint32_t textureTriangle(RayTriangleIntersection intersection);
-      Colour  reflection(glm::vec3 lightPosition, RayTriangleIntersection intersection, glm::vec3 rayDirection);
+      RayTriangleIntersection  reflection(RayTriangleIntersection intersection, glm::vec3 rayDirection);
+      uint32_t environmentMap(glm::vec3 rayOrigin, glm::vec3 rayDirection, RayTriangleIntersection intersection);
 
 
 
 
     // constructor of raytraced renderer
       RayTracedRenderer(glm::vec3 &cameraPosition_, glm::vec3 &lightPosition_, glm::mat3 &cameraOrientation_, float &focalLength_,
-                       const std::map<std::string, Colour> &colourPalette_, const std::vector<ModelTriangle> &triangles_, const std::vector<Model> models_, const TextureMap &textureMap_) :
+                       const std::map<std::string, Colour> &colourPalette_, const std::vector<ModelTriangle> &triangles_, const std::vector<Model> models_, const TextureMap &textureMap_, const TextureMap &envMap_) :
                        cameraPosition(cameraPosition_), lightPosition(lightPosition_), cameraOrientation(cameraOrientation_),
-                       focalLength(focalLength_), colourPalette(colourPalette_),triangles(triangles_), models(models_), textureMap(textureMap_) ,orbit(false), lookAt(false)  {}
+                       focalLength(focalLength_), colourPalette(colourPalette_),triangles(triangles_), models(models_), textureMap(textureMap_), envMap(envMap_) ,orbit(false), lookAt(false)  {}
 
 };
 

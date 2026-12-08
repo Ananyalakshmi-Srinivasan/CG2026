@@ -38,42 +38,52 @@ void RayTracedRenderer::draw(DrawingWindow &window) {
 			// intersection point --> 3d point in world where intersection took place. check if this intersects with light
 			RayTriangleIntersection intersection = getClosestIntersection(rayDirection, cameraPosition, triangles);
 			Colour intersectionColour;
-			if (intersection.distanceFromCamera != -1.0) {
+
+
+				if (intersection.distanceFromCamera != -1.0) {
+					RayTriangleIntersection originalIntersection = intersection; // copy to use if box is reflected
+
+					if ((intersection.intersectedTriangle.applyReflection == true) &&(enableReflection == true)) {
+						intersection = reflection(intersection, rayDirection);
+					}
 					float minBrightness = 0.2;
 					float diffuse = diffuseLighting(lightPosition, intersection.intersectionPoint, intersection.intersectedTriangle.normal);
 					double specular = specularLighting(lightPosition, intersection.intersectionPoint, rayDirection, intersection.intersectedTriangle.normal);
 					float brightness = fmax(diffuse,specular);
 					brightness = fmax(brightness,minBrightness);
-
-
+					bool inShadow = isInShadow(lightPosition, originalIntersection);
 
 					if (gourardShade && intersection.intersectedTriangle.gourardShadeTriangle == true) { // shading should only apply to sphere. if intersected triangle . shaded = true apply this.
 						float brightnessFloat= gourardShading(lightPosition, intersection);
-						brightness = fmax(brightnessFloat,specular);
 						brightness = fmax(brightnessFloat,minBrightness);
 					}
 
 					if (phongShade && intersection.intersectedTriangle.phongShadeTriangle == true) {
 						float brightnessFloat = phongShading(lightPosition, intersection,rayDirection);
-						// brightness = fmax(brightnessFloat,specular);
+						brightness = fmax(brightnessFloat,specular);
 						brightness = fmax(brightnessFloat,minBrightness);
 					}
 					if (intersection.intersectedTriangle.applyTexture == true) {
 						uint32_t textureColour = textureTriangle(intersection);
 						intersection.intersectedTriangle.colour = utilityFunctions::convertUint32ToColour(textureColour);
 					}
-					if (hardShadows) intersectionColour = castHardShadows(lightPosition, intersection, brightness, minBrightness,intersectionColour);
-					if (intersection.intersectedTriangle.applyReflection == true) {
-						intersectionColour = reflection(lightPosition, intersection, intersection.intersectedTriangle.normal);
+					if ((hardShadows)&&(inShadow)) {
+						intersectionColour = Colour(intersection.intersectedTriangle.colour.red*minBrightness,
+						intersection.intersectedTriangle.colour.green*minBrightness, intersection.intersectedTriangle.colour.blue*minBrightness);
+					}
+					else if (intersection.intersectedTriangle.envApplied == true) { //
+						intersectionColour = Colour(intersection.intersectedTriangle.colour.red,
+							intersection.intersectedTriangle.colour.green, intersection.intersectedTriangle.colour.blue);
 					}
 					else intersectionColour = Colour(intersection.intersectedTriangle.colour.red*brightness,
 							intersection.intersectedTriangle.colour.green*brightness, intersection.intersectedTriangle.colour.blue*brightness);
 
 					uint32_t intersectColour = utilityFunctions::convertColourToUint32(intersectionColour);
-
 					window.setPixelColour(x, y, intersectColour);
+				} else if (enableEnvMap) {
+					uint32_t env = environmentMap(cameraPosition, rayDirection, intersection);
+					window.setPixelColour(x, y, env);
 				}
-
 			}
 		}
 	}
@@ -81,7 +91,7 @@ void RayTracedRenderer::draw(DrawingWindow &window) {
 // ray orig in  camera
 uint32_t RayTracedRenderer::environmentMap(glm::vec3 rayOrigin, glm::vec3 rayDirection, RayTriangleIntersection intersection) {
 	// called if intersection --> doesn't intersect with model triangle.
-	float radius = 250.0;
+	float radius = 1000.0;
 	// ray origin is the centre of sphere.
 	// t= 1000 -> if ray doesn't hit model its going to hit sphere.
 	glm::vec3 L = glm::vec3(0,0,0) - rayOrigin;
@@ -94,7 +104,7 @@ uint32_t RayTracedRenderer::environmentMap(glm::vec3 rayOrigin, glm::vec3 rayDir
 	float t;
 
 	if (delta < 0.0) {
-		std::cout << "meow no intersection" << std::endl;
+		std::cout << "no intersection" << std::endl;
 		return -1;
 	}
 	if (delta == 0.0) {
@@ -117,11 +127,7 @@ uint32_t RayTracedRenderer::environmentMap(glm::vec3 rayOrigin, glm::vec3 rayDir
 	int x = (1-u)*envMap.width;
 	int y = (1-v)*envMap.height;
 
-
-	//if (x >= 0 && y >= 0 && x < envMap.width && y < envMap.height ) {
-		return envMap.pixels[envMap.width*int(y) + int(x)];
-	//}
-	//return 0;
+	return envMap.pixels[envMap.width*int(y) + int(x)];
 }
 
 
@@ -154,23 +160,24 @@ RayTriangleIntersection RayTracedRenderer::reflection(RayTriangleIntersection in
 		normal = barycentricNormal;
 	}glm::vec3 reflectedRay = glm::reflect(rayDirection, normal); // reflected ray...reflect this vector to get direction
 	//ray origin
+
 	glm::vec3 rayOrigin = intersection.intersectionPoint + intersection.intersectedTriangle.normal * glm::vec3(0.02,0.02,0.02); // offset so vector starts on surface
-	RayTriangleIntersection reflectionIntersect  = getClosestIntersection(-reflectedRay, rayOrigin, triangles);
+	RayTriangleIntersection reflectionIntersect  = getClosestIntersection(reflectedRay, rayOrigin, triangles);
 	Colour colour;
 	if ((reflectionIntersect.distanceFromCamera != -1.0)) {
-		float brightness = diffuseLighting(lightPosition,reflectionIntersect.intersectionPoint,reflectionIntersect.intersectedTriangle.normal);
-		float spec = specularLighting(lightPosition,reflectionIntersect.intersectionPoint,reflectedRay,intersection.intersectedTriangle.normal);
-		brightness = fmax(brightness,spec);
-		colour = Colour(reflectionIntersect.intersectedTriangle.colour.red*brightness,reflectionIntersect.intersectedTriangle.colour.green*brightness, reflectionIntersect.intersectedTriangle.colour.blue*brightness);
-		return colour;
+		return reflectionIntersect;
 	}
-	float brightness = diffuseLighting(lightPosition,intersection.intersectionPoint,intersection.intersectedTriangle.normal);
-	float spec = specularLighting(lightPosition,intersection.intersectionPoint,rayDirection,reflectionIntersect.intersectedTriangle.normal);
-	brightness = fmax(brightness,spec);
-	colour = Colour(0.1*brightness,0.1*brightness, 0.1*brightness);
-	 // get closest intersection with this reflection vector.
-	 // set colour to the colour of this intersection point.
-	return colour;
+	if (enableEnvMap) {
+		uint32_t envColour = environmentMap(-rayOrigin, reflectedRay, intersection);
+		intersection.intersectedTriangle.colour = utilityFunctions::convertUint32ToColour(envColour);
+		intersection.intersectedTriangle.envApplied = true;
+	} else {
+		intersection.intersectedTriangle.envApplied = false;
+		intersection.intersectedTriangle.colour = Colour(0.0,0.0,0.0);
+	}
+	// get closest intersection with this reflection vector.
+	// set colour to the colour of this intersection point.
+	return intersection;
 }
 
 float RayTracedRenderer::phongShading(glm::vec3 lightPosition, RayTriangleIntersection intersection, glm::vec3 rayDirection) {
@@ -207,25 +214,9 @@ float RayTracedRenderer::gourardShading(glm::vec3 lightPosition, RayTriangleInte
 	return barycentricIllumination;
 }
 
-uint32_t RayTracedRenderer::textureTriangle(RayTriangleIntersection intersection) {
-
-	glm::vec2 texDimensions = glm::vec2(textureMap.width, textureMap.height);
-	glm::vec2 t0 = glm::vec2 (intersection.intersectedTriangle.texturePoints[0].x, intersection.intersectedTriangle.texturePoints[0].y)*texDimensions;
-	glm::vec2 t1 = glm::vec2 (intersection.intersectedTriangle.texturePoints[1].x, intersection.intersectedTriangle.texturePoints[1].y)*texDimensions;
-	glm::vec2 t2 = glm::vec2 (intersection.intersectedTriangle.texturePoints[2].x, intersection.intersectedTriangle.texturePoints[2].y)*texDimensions;
-
-	glm::vec2 point = glm::vec2(intersection.w*t0.x, intersection.w*t0.y) + glm::vec2(intersection.u*t1.x, intersection.u*t1.y) +glm::vec2(intersection.v*t2.x, intersection.v*t2.y);
-	TexturePoint midPoint = TexturePoint(int(point.x), int(point.y));
-
-	if (midPoint.x >= 0 && midPoint.y >= 0 && midPoint.x < textureMap.width && midPoint.y < textureMap.height ) {
-		return textureMap.pixels[textureMap.width*midPoint.y + midPoint.x];
-	}
-	return 0;
-}
-
 float RayTracedRenderer::getPointBrightness(glm::vec3 lightPosition, glm::vec3 intersectionPoint) {
 	float distanceFromLight = glm::length(lightPosition-intersectionPoint); // this is r.
-	float maxIntensity = 20.0; //varies the strength of the light... can change how much of the room you can see with this.
+	float maxIntensity = 32.0; //varies the strength of the light... can change how much of the room you can see with this.
     float brightness = 1*maxIntensity/(4*PI*distanceFromLight*distanceFromLight); // 1/4pi because max intensity/brightness is 1.
 	if (brightness > 1.0) { return 1.0; }
 		// for brightness values which are very big --> happens when distance is small.
@@ -255,7 +246,8 @@ float RayTracedRenderer::diffuseLighting(glm::vec3 lightPosition, glm::vec3 inte
 // to combine dot with diffuse
 double RayTracedRenderer::specularLighting(glm::vec3 lightPosition, glm::vec3 intersectionPoint ,glm::vec3 viewVector, glm::vec3 normal) {
 	glm::vec3 vectorFromLight = glm::normalize(lightPosition-intersectionPoint);
-	glm::vec3 reflectedRay = glm::reflect(vectorFromLight, normal);
+	if (glm::dot(normal, vectorFromLight) <= 0.0f) return 0.0;
+	glm::vec3 reflectedRay = glm::reflect(-vectorFromLight, normal);
     // float dot = glm::dot(vectorFromLight, intersection.intersectedTriangle.normal)*2;
 
 	// glm::vec3 reflectedRay = vectorFromLight - glm::vec3(dot,dot,dot)*intersection.intersectedTriangle.normal;
@@ -293,30 +285,47 @@ std::vector<RayTriangleIntersection> RayTracedRenderer::sortPointsByT(std::vecto
 	return unsortedIntersections;
 }
 
-// doesn't intersect with white triangle.
-Colour RayTracedRenderer::castHardShadows(glm::vec3 lightPosition, RayTriangleIntersection intersection, float brightness, float minBrightness,Colour intensityAdjustedColour) {
-	// hard shadows //
+bool RayTracedRenderer::isInShadow(glm::vec3 lightPosition, RayTriangleIntersection intersection) {
+
 	glm::vec3 lightRayDirection = (intersection.intersectionPoint-lightPosition);
 	glm::vec3 lightRayNormalised = glm::normalize(lightRayDirection);
 	RayTriangleIntersection lightIntersection = getClosestIntersection(lightRayNormalised, lightPosition, triangles);
 
 	if (lightIntersection.distanceFromCamera != -1.0) {
 		if ((lightIntersection.distanceFromCamera < glm::length(lightRayDirection))) {
-			if (intersection.triangleIndex != lightIntersection.triangleIndex) {
-				// this removes shadow acne around light box // --> ask if there's any other way...this is way too pedantic.
-				uint32_t cyan = utilityFunctions::convertColourToUint32(colourPalette.find("Cyan")->second);
-				if (utilityFunctions::convertColourToUint32(intersection.intersectedTriangle.colour) != cyan) {
-					brightness = minBrightness; // if its in shadow force brightness to min.
-				}
-			}
+			if (intersection.triangleIndex != lightIntersection.triangleIndex) return true;
 		}
-		intensityAdjustedColour.red = intersection.intersectedTriangle.colour.red*brightness;
-		intensityAdjustedColour.green = intersection.intersectedTriangle.colour.green*brightness;
-		intensityAdjustedColour.blue = intersection.intersectedTriangle.colour.blue*brightness;
 	}
-	return intensityAdjustedColour; // colour by pixel colour if light can see.
+	return false;
 }
 
+// code left in for posterity ( so that i can see my mistakes )
+// Colour RayTracedRenderer::castHardShadows(glm::vec3 lightPosition, RayTriangleIntersection intersection, float brightness, float minBrightness,Colour intensityAdjustedColour) {
+// 	// hard shadows //
+// 	glm::vec3 lightRayDirection = (intersection.intersectionPoint-lightPosition);
+// 	glm::vec3 lightRayNormalised = glm::normalize(lightRayDirection);
+// 	RayTriangleIntersection lightIntersection = getClosestIntersection(lightRayNormalised, lightPosition, triangles);
+//
+// 	if (lightIntersection.distanceFromCamera != -1.0) {
+// 		if ((lightIntersection.distanceFromCamera < glm::length(lightRayDirection))) {
+// 			if (intersection.triangleIndex != lightIntersection.triangleIndex) {
+// 				// this removes shadow acne around light box // --> ask if there's any other way...this is way too pedantic.
+// 				uint32_t cyan = utilityFunctions::convertColourToUint32(colourPalette.find("Cyan")->second);
+// 				if (utilityFunctions::convertColourToUint32(intersection.intersectedTriangle.colour) != cyan) brightness = minBrightness;
+// 				      // if its in shadow force brightness to min.
+// 			}
+// 		}
+// 		intensityAdjustedColour.red = intersection.intersectedTriangle.colour.red*brightness;
+// 		intensityAdjustedColour.green = intersection.intersectedTriangle.colour.green*brightness;
+// 		intensityAdjustedColour.blue = intersection.intersectedTriangle.colour.blue*brightness;
+// 	}
+// 	if (intersection.intersectedTriangle.applyReflection) return Colour(0,0,0); // this only works if no env map --> crude fix.
+// 	// this is because this provides colour for whole shape...by checking if each point is in shadow or not.
+// 	return intensityAdjustedColour; // colour by pixel colour if light can see.
+// }
+
+
+// code to add soft shadows
 // void RayTracedRenderer::initialiseLightArray(glm::vec3 lightPosition, float offset,int numberOfLights) {
 // 	glm::vec3 left = lightPositiion - glm::vec3(offset,0.0,0.0)
 // 	glm::vec3 right(0.8,0.8,0.0);

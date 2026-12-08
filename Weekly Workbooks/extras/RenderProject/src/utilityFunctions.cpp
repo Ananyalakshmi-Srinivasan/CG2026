@@ -228,6 +228,14 @@ std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, s
 	return savedTriangle;
 }
 
+Model utilityFunctions::getModelFromTriangleIndex(int index, std::vector<Model> models, std::vector<ModelTriangle> triangles) {
+	for (auto& model : models) {
+		if ((model.modelStartPointer >= index) && (index <= model.modelEndPointer)) {
+			return model;
+		}
+	}
+	return Model("no model exists", triangles, -1,-1,0);
+}
 
 void utilityFunctions::loadModel(std::string objFile, std::string matFile, std::vector<ModelTriangle> &triangles, std::map<std::string,Colour> &colourMap, float scaleFactor, int modelID, std::vector<Model> &models) {
 	colourMap = readMatFile(matFile, colourMap);
@@ -364,12 +372,3 @@ std::vector<float> utilityFunctions::clearDepthBuffer(std::vector<float> depthBu
 	}
 	return depthBuffer;
 }
-
-// bool utilityFunctions::activateOrbit(bool orbitBool) {
-// 	orbitBool = !orbitBool;
-// 	return orbitBool;
-// }
-// bool utilityFunctions::activateLookAt(bool lookAtBool) {
-// 	lookAtBool =  !lookAtBool;
-// 	return lookAtBool;
-// }

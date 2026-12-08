@@ -18,6 +18,7 @@ struct ModelTriangle {
 	bool phongShadeTriangle = false; // toggle true for sphere and bunny triangles.
 	bool applyTexture = false;
 	bool applyReflection = false;
+	bool envApplied = false;
 
 	int modelID;
 

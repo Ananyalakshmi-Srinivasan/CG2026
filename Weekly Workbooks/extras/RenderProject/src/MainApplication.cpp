@@ -40,16 +40,17 @@ glm::vec3 up(0.0f, 1.0f, 0.0f);
 glm::vec3 right(1.0f, 0.0f, 0.0f);
 glm::vec3 forward(0.0f, 0.0f, -1.0f);
 glm::mat3 cameraOrientation(right, up, forward);
-TextureMap texture_map;
+TextureMap textureMap;
+TextureMap envMap;
 
-glm::vec3 lightPosition(0.0,0.8,0.8);
+glm::vec3 lightPosition(0.0,0.8,0.0);
 float focalLength = 2.0; // setting the focal length at 2.0 positions the image plane halfway between the camera and the centre of the model.
 std::vector <float> zDepthBuffer(WIDTH*HEIGHT, 0.0);
 int triangleInd = 0;
 
 //Renderers
 RasterisedRenderer rasterisedRenderer = RasterisedRenderer(cameraPosition, lightPosition, cameraOrientation, focalLength, colourPalette, triangles, zDepthBuffer,models);
-RayTracedRenderer rayTracedRenderer = RayTracedRenderer(cameraPosition, lightPosition, cameraOrientation, focalLength, colourPalette, triangles, models,texture_map);
+RayTracedRenderer rayTracedRenderer = RayTracedRenderer(cameraPosition, lightPosition, cameraOrientation, focalLength, colourPalette, triangles, models,textureMap,envMap);
 Renderer* currentRenderer = &rayTracedRenderer; // pointer to current renderer
 
 
@@ -64,12 +65,27 @@ void handleEvent(SDL_Event event, DrawingWindow &window) {
 			cameraPosition = utilityFunctions::translateCameraPosition(cameraPosition, translationVector);
 		}
 		else if (event.key.keysym.sym == SDLK_UP) {
-			glm::vec3 translationVector(0.0, 0.0, 1.0);
+			glm::vec3 translationVector(0.0, 1.0, 0.0);
 			cameraPosition = utilityFunctions::translateCameraPosition(cameraPosition, translationVector);
 		}
 		else if (event.key.keysym.sym == SDLK_DOWN) {
-			glm::vec3 translationVector(0.0, 0.0, -1.0);
+			glm::vec3 translationVector(0.0, -1.0, 0.0);
 		    cameraPosition = utilityFunctions::translateCameraPosition(cameraPosition, translationVector);
+		} else if (event.key.keysym.sym == SDLK_MINUS) {
+			glm::vec3 translationVector(0.0, 0.0, -1.0);
+			cameraPosition = utilityFunctions::translateCameraPosition(cameraPosition, translationVector);
+		}
+		else if (event.key.keysym.sym == SDLK_EQUALS) {
+			glm::vec3 translationVector(0.0, 0.0, 1.0);
+			cameraPosition = utilityFunctions::translateCameraPosition(cameraPosition, translationVector);
+		}
+		else if (event.key.keysym.sym == SDLK_COMMA) {
+			glm::mat3 rotate = utilityFunctions::panMatrix(-0.1);
+			cameraOrientation = utilityFunctions::rotateOrientation(rotate, cameraOrientation);
+		}
+		else if (event.key.keysym.sym == SDLK_PERIOD) {
+			glm::mat3 rotate = utilityFunctions::panMatrix(0.1);
+			cameraOrientation = utilityFunctions::rotateOrientation(rotate, cameraOrientation);
 		}
 		else if (event.key.keysym.sym == SDLK_o) {
 			rasterisedRenderer.orbit = !rasterisedRenderer.orbit;
@@ -81,8 +97,11 @@ void handleEvent(SDL_Event event, DrawingWindow &window) {
 		else if (event.key.keysym.sym == SDLK_5) {
 			rayTracedRenderer.phongShade = !rayTracedRenderer.phongShade;
 		}
-		else if (event.key.keysym.sym == SDLK_r) {
+		else if (event.key.keysym.sym == SDLK_l) {
 			rayTracedRenderer.lookAt = !rayTracedRenderer.lookAt;
+		}
+		else if (event.key.keysym.sym == SDLK_r) {
+			rayTracedRenderer.enableReflection = !rayTracedRenderer.enableReflection;
 		}
 		else if (event.key.keysym.sym == SDLK_f) { // allows you to draw one triangle at a time at key press.
 			// if (triangleInd < triangles.size()) { // wireframe size not necessarily size of obj. --> address this.
@@ -91,20 +110,23 @@ void handleEvent(SDL_Event event, DrawingWindow &window) {
 			// 	triangleInd = 0;
 			// 	rasterisedRenderer.resetTriangleInd();
 			// }
-		} else if (event.key.keysym.sym == SDLK_h) {
-			rayTracedRenderer.hardShadows = !rayTracedRenderer.hardShadows;
+		} else if (event.key.keysym.sym == SDLK_e) {
+			rayTracedRenderer.enableEnvMap = !rayTracedRenderer.enableEnvMap;
+		}
+		else if (event.key.keysym.sym == SDLK_h) {
+			rayTracedRenderer.hardShadows = !rayTracedRenderer.hardShadows; // toggle between hard and oft
 		}
 		else if (event.key.keysym.sym == SDLK_w) {
 			lightPosition += glm::vec3(0.0, 0.1, 0.0);
 		} else if (event.key.keysym.sym == SDLK_a) {
 			lightPosition += glm::vec3(-0.1, 0.0, 0.0);
-		} else if (event.key.keysym.sym == SDLK_s) {
+		} else if (event.key.keysym.sym == SDLK_s) { // change this for orientation changes
 			lightPosition += glm::vec3(0.0, -0.1, 0.0);
 		} else if (event.key.keysym.sym == SDLK_d) {
 			lightPosition += glm::vec3(0.1, 0.0, 0.0);
 		} else if (event.key.keysym.sym == SDLK_b) {
 			lightPosition += glm::vec3(0.0, 0.0, -0.1);
-		}else if (event.key.keysym.sym == SDLK_z) {
+		} else if (event.key.keysym.sym == SDLK_z) {
 			lightPosition += glm::vec3(0.0, 0.0, 0.1);
 		}
 
@@ -144,36 +166,35 @@ int main(int argc, char *argv[]) {
 
 	float scaleFactor = 0.35;
 
-	utilityFunctions::loadModel(bunnyObj, bunnyMat, triangles, colourPalette, 0.3,1,models); // bunny can't orbit in rasteriser.
-	utilityFunctions::loadModel(sphereObj, sphereMat, triangles, colourPalette, 0.25,1,models);
-	utilityFunctions::loadModel(objFile, matFile, triangles, colourPalette, scaleFactor,2,models);
-	utilityFunctions::loadModel(tallFile, matFile, triangles, colourPalette, scaleFactor,3,models);
-	utilityFunctions::loadModel(shortFile, matFile, triangles, colourPalette, scaleFactor,4,models);
+	// utilityFunctions::loadModel(bunnyObj, bunnyMat, triangles, colourPalette, 0.3,1,models); // bunny can't orbit in rasteriser.
+	utilityFunctions::loadModel(sphereObj, sphereMat, triangles, colourPalette, 0.5,1,models);
+	// utilityFunctions::loadModel(objFile, matFile, triangles, colourPalette, scaleFactor,2,models);
+	// utilityFunctions::loadModel(tallFile, matFile, triangles, colourPalette, scaleFactor,3,models);
+	// utilityFunctions::loadModel(shortFile, matFile, triangles, colourPalette, scaleFactor,4,models);
 
-	models[0].applyOffset(glm::vec3(0.0f,-0.1f,0.1f));
-	models[1].applyOffset(glm::vec3(-0.5f, -1.1f, 0.4f));
-	models[4].applyOffset(glm::vec3(0.1f, 0.0f, 0.0f));
+	// models[0].applyOffset(glm::vec3(0.0f,-0.1f,0.1f));
+	models[0].applyOffset(glm::vec3(0.0f, -0.8f, 0.4f));
+	// models[4].applyOffset(glm::vec3(0.1f, 0.0f, 0.0f));
 
 	models[0].setGourardShade(true);//  gourard looks strange on bunny at some points --> maybe expected but phong looks better.
 	models[0].setPhongShade(true);
-	models[1].setGourardShade(true);
-	models[1].setPhongShade(true);
-	models[3].setApplyReflection(true);
+	// models[1].setGourardShade(true);
+	// models[1].setPhongShade(true);
+	// models[0].setApplyReflection(true);
+	models[0].setApplyReflection(true);
+
 
 	std::string texture = "../src/models/cornellBox/texture.ppm";
-	texture_map = TextureMap(texture);
-
-	// colourPalette = utilityFunctions::readMatFile(matFile, colourPalette);
-	// triangles = utilityFunctions::readObjFile(objFile, triangles, scaleFactor, colourPalette);
+	std::string environment = "../src/envs/tree.ppm";
+	textureMap = TextureMap(texture);
+	envMap = TextureMap(environment);
 
 	while (true) { // forever loop
 		// We MUST poll for events - otherwise the window will freeze !
 		if (window.pollForInputEvents(event)) handleEvent(event, window);
 		currentRenderer->draw(window);
-
 		/// polling for incoming mouse and keyboard events
 		// In C++ we can't use "." notation for dynamic dispatch, so we have to use -> instead :o(
-		//currentRenderer->draw(window);/// draws screen with current renderer --> if something already drawn by event handline the window.clearPixels() cleans it.
 		// Need to ask the SDL window to render the frame, otherwise nothing actually gets shown on the screen !
 		window.renderFrame(); // renders the memory buffers
 
