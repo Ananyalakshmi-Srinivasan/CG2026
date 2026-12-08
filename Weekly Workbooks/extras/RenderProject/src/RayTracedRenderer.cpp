@@ -78,8 +78,81 @@ void RayTracedRenderer::draw(DrawingWindow &window) {
 		}
 	}
 
-Colour RayTracedRenderer::reflection(glm::vec3 lightPosition, RayTriangleIntersection intersection ,glm::vec3 rayDirection) {
-	glm::vec3 reflectedRay = glm::reflect(rayDirection, intersection.intersectedTriangle.normal); // reflected ray...reflect this vector to get direction
+// ray orig in  camera
+uint32_t RayTracedRenderer::environmentMap(glm::vec3 rayOrigin, glm::vec3 rayDirection, RayTriangleIntersection intersection) {
+	// called if intersection --> doesn't intersect with model triangle.
+	float radius = 250.0;
+	// ray origin is the centre of sphere.
+	// t= 1000 -> if ray doesn't hit model its going to hit sphere.
+	glm::vec3 L = glm::vec3(0,0,0) - rayOrigin;
+	glm::vec3 P;
+	float a = glm::dot(rayDirection,rayDirection);
+	float b =2* glm::dot(L, rayDirection);
+	float c  = glm::dot(L,L) - radius*radius;
+
+	float delta = b*b - 4*a*c;
+	float t;
+
+	if (delta < 0.0) {
+		std::cout << "meow no intersection" << std::endl;
+		return -1;
+	}
+	if (delta == 0.0) {
+		t = -b + sqrt(delta)/ (2*a);
+		P = rayOrigin + t * rayDirection;
+	}
+	if (delta > 0.0) {
+		t = -b + sqrt(delta)/ (2*a);
+		if (t <0) t = -b - sqrt(delta)/ (2*a);
+		P = rayOrigin + t * rayDirection;
+	}
+	glm::vec3 intersectNormal = -(P)/radius;
+
+	// texture coordinate --> spherical coords of P.
+	float phi = atan2(intersectNormal.z, intersectNormal.x); // range -pi to pi
+	float theta = acos(intersectNormal.y); // range 0 to pi
+	float u =0.5f +(phi / (2*PI)); // adding the 0.5 offset is necessary to bring the coords between 0 and 1. division by 2pi takes values from - 0.5  to 0.5 range
+	float v = (theta / PI ); // cos is already between 0 and pi
+	// to make image not upside down
+	int x = (1-u)*envMap.width;
+	int y = (1-v)*envMap.height;
+
+
+	//if (x >= 0 && y >= 0 && x < envMap.width && y < envMap.height ) {
+		return envMap.pixels[envMap.width*int(y) + int(x)];
+	//}
+	//return 0;
+}
+
+
+uint32_t RayTracedRenderer::textureTriangle(RayTriangleIntersection intersection) {
+
+	glm::vec2 texDimensions = glm::vec2(textureMap.width, textureMap.height);
+	glm::vec2 t0 = glm::vec2 (intersection.intersectedTriangle.texturePoints[0].x, intersection.intersectedTriangle.texturePoints[0].y)*texDimensions;
+	glm::vec2 t1 = glm::vec2 (intersection.intersectedTriangle.texturePoints[1].x, intersection.intersectedTriangle.texturePoints[1].y)*texDimensions;
+	glm::vec2 t2 = glm::vec2 (intersection.intersectedTriangle.texturePoints[2].x, intersection.intersectedTriangle.texturePoints[2].y)*texDimensions;
+
+	glm::vec2 point = glm::vec2(intersection.w*t0.x, intersection.w*t0.y) + glm::vec2(intersection.u*t1.x, intersection.u*t1.y) +glm::vec2(intersection.v*t2.x, intersection.v*t2.y);
+	TexturePoint midPoint = TexturePoint(int(point.x), int(point.y));
+
+	if (midPoint.x >= 0 && midPoint.y >= 0 && midPoint.x < textureMap.width && midPoint.y < textureMap.height ) {
+		return textureMap.pixels[textureMap.width*midPoint.y + midPoint.x];
+	}
+	return 0;
+}
+
+RayTriangleIntersection RayTracedRenderer::reflection(RayTriangleIntersection intersection ,glm::vec3 rayDirection) {
+
+	glm::vec3 normal = intersection.intersectedTriangle.normal;
+
+	if (phongShade && intersection.intersectedTriangle.phongShadeTriangle == true) {
+
+		glm::vec3 barycentricNormal = (intersection.intersectedTriangle.vertexNormals[0]*intersection.w + intersection.intersectedTriangle.vertexNormals[1]*intersection.u +
+		intersection.intersectedTriangle.vertexNormals[2]*intersection.v);
+
+		barycentricNormal = glm::normalize(barycentricNormal);
+		normal = barycentricNormal;
+	}glm::vec3 reflectedRay = glm::reflect(rayDirection, normal); // reflected ray...reflect this vector to get direction
 	//ray origin
 	glm::vec3 rayOrigin = intersection.intersectionPoint + intersection.intersectedTriangle.normal * glm::vec3(0.02,0.02,0.02); // offset so vector starts on surface
 	RayTriangleIntersection reflectionIntersect  = getClosestIntersection(-reflectedRay, rayOrigin, triangles);
