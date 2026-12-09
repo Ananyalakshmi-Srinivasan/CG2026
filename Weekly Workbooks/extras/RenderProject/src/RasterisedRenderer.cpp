@@ -121,8 +121,6 @@ CanvasPoint RasterisedRenderer::projectVertexOntoCanvasPoint(glm::vec3 cameraPos
 	twoDPoint = CanvasPoint(round(u),round(v));
 	if (inverseZ < 0.0) twoDPoint.depth = abs(1.0f/inverseZ) ;
 	else {twoDPoint.depth = 1.0f/inverseZ;}
-
-
 	return twoDPoint;
 }
 

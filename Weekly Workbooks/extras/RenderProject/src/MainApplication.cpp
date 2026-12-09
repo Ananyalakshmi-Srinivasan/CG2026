@@ -163,24 +163,23 @@ int main(int argc, char *argv[]) {
 	std::string bunnyObj = "../src/models/bunny/bunny.obj";
 	std::string bunnyMat = "../src/models/bunny/bunny.mtl";
 
-
 	float scaleFactor = 0.35;
 
-	utilityFunctions::loadModel(bunnyObj, bunnyMat, triangles, colourPalette, 0.3,1,models); // bunny can't orbit in rasteriser.
-	utilityFunctions::loadModel(sphereObj, sphereMat, triangles, colourPalette, 0.35,1,models);
+	// utilityFunctions::loadModel(bunnyObj, bunnyMat, triangles, colourPalette, 0.3,1,models); // bunny can't orbit in rasteriser.
+	utilityFunctions::loadModel(sphereObj, sphereMat, triangles, colourPalette, 0.25,1,models);
 	utilityFunctions::loadModel(objFile, matFile, triangles, colourPalette, scaleFactor,2,models);
 	utilityFunctions::loadModel(tallFile, matFile, triangles, colourPalette, scaleFactor,3,models);
 	utilityFunctions::loadModel(shortFile, matFile, triangles, colourPalette, scaleFactor,4,models);
 
-	models[0].applyOffset(glm::vec3(0.0f,-0.1f,0.1f));
-	models[1].applyOffset(glm::vec3(-0.4f, -1.1f, 0.2f));
+	// models[0].applyOffset(glm::vec3(0.0f,-0.1f,0.1f));
+	models[0].applyOffset(glm::vec3(-0.4f, -1.1f, 0.2f));
 	// models[4].applyOffset(glm::vec3(0.1f, 0.0f, 0.0f));
 
 	models[0].setGourardShade(true);//  gourard looks strange on bunny at some points --> maybe expected but phong looks better.
 	models[0].setPhongShade(true);
-	models[1].setGourardShade(true);
-	models[1].setPhongShade(true);
-	models[1].setApplyReflection(true);
+	// models[1].setGourardShade(true);
+	// models[1].setPhongShade(true);
+	models[0].setApplyReflection(true);
 
 	std::string texture = "../src/models/cornellBox/texture.ppm";
 	std::string environment = "../src/envs/tree.ppm";
@@ -191,6 +190,7 @@ int main(int argc, char *argv[]) {
 		// We MUST poll for events - otherwise the window will freeze !
 		if (window.pollForInputEvents(event)) handleEvent(event, window);
 		currentRenderer->draw(window);
+
 		/// polling for incoming mouse and keyboard events
 		// In C++ we can't use "." notation for dynamic dispatch, so we have to use -> instead :o(
 		// Need to ask the SDL window to render the frame, otherwise nothing actually gets shown on the screen !

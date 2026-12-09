@@ -76,7 +76,13 @@ void RayTracedRenderer::draw(DrawingWindow &window) {
 								intersection.intersectedTriangle.colour.green, intersection.intersectedTriangle.colour.blue);
 						}
 					}
-					else if (useSoftShadows) intersectionColour = castSoftShadows(intersection,minBrightness,brightness);
+					else if (useSoftShadows) {
+						intersectionColour = castSoftShadows(intersection,minBrightness,brightness);
+						if (intersection.intersectedTriangle.envApplied == true) {
+							intersectionColour = Colour(intersection.intersectedTriangle.colour.red,
+								intersection.intersectedTriangle.colour.green, intersection.intersectedTriangle.colour.blue);
+						}
+					}
 
 					else if (intersection.intersectedTriangle.envApplied == true) { //
 						intersectionColour = Colour(intersection.intersectedTriangle.colour.red,
