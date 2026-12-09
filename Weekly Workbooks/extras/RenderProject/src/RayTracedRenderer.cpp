@@ -33,6 +33,7 @@ void RayTracedRenderer::draw(DrawingWindow &window) {
 
 	for (int x = 0; x < window.width; x++) {
 		for (int y = 0; y < window.height; y++) {
+			initialiseLightArray(lightPosition,7); // lowest number that gives smooth gradient is 7.
 			glm::vec3 rayDirection = transposePlaneCoordsToRay(glm::vec3(x, y, focalLength), 160.0);
 
 			// intersection point --> 3d point in world where intersection took place. check if this intersects with light
@@ -67,10 +68,16 @@ void RayTracedRenderer::draw(DrawingWindow &window) {
 						uint32_t textureColour = textureTriangle(intersection);
 						intersection.intersectedTriangle.colour = utilityFunctions::convertUint32ToColour(textureColour);
 					}
-					if ((hardShadows)&&(inShadow)) {
+					if (!(useSoftShadows)&&(inShadow)) {
 						intersectionColour = Colour(intersection.intersectedTriangle.colour.red*minBrightness,
 						intersection.intersectedTriangle.colour.green*minBrightness, intersection.intersectedTriangle.colour.blue*minBrightness);
+						if (intersection.intersectedTriangle.envApplied == true) {
+							intersectionColour = Colour(intersection.intersectedTriangle.colour.red,
+								intersection.intersectedTriangle.colour.green, intersection.intersectedTriangle.colour.blue);
+						}
 					}
+					else if (useSoftShadows) intersectionColour = castSoftShadows(intersection,minBrightness,brightness);
+
 					else if (intersection.intersectedTriangle.envApplied == true) { //
 						intersectionColour = Colour(intersection.intersectedTriangle.colour.red,
 							intersection.intersectedTriangle.colour.green, intersection.intersectedTriangle.colour.blue);
@@ -88,7 +95,6 @@ void RayTracedRenderer::draw(DrawingWindow &window) {
 		}
 	}
 
-// ray orig in  camera
 uint32_t RayTracedRenderer::environmentMap(glm::vec3 rayOrigin, glm::vec3 rayDirection, RayTriangleIntersection intersection) {
 	// called if intersection --> doesn't intersect with model triangle.
 	float radius = 1000.0;
@@ -129,7 +135,6 @@ uint32_t RayTracedRenderer::environmentMap(glm::vec3 rayOrigin, glm::vec3 rayDir
 
 	return envMap.pixels[envMap.width*int(y) + int(x)];
 }
-
 
 uint32_t RayTracedRenderer::textureTriangle(RayTriangleIntersection intersection) {
 
@@ -324,36 +329,45 @@ bool RayTracedRenderer::isInShadow(glm::vec3 lightPosition, RayTriangleIntersect
 // 	return intensityAdjustedColour; // colour by pixel colour if light can see.
 // }
 
+Colour RayTracedRenderer::castSoftShadows(RayTriangleIntersection intersection, float minBrightness, float brightness) {
+	int unlitCount = 0;
+	int numberOfLights = lightArray.size();
+	for (auto&&light : lightArray) {
+		bool inShadow = isInShadow(light, intersection);
+		if (inShadow) unlitCount++;
+	}
+	float range = brightness - minBrightness;
+	float proportion = (float(unlitCount)/float(numberOfLights));
+	float finBrightness = brightness - proportion *range;
 
-// code to add soft shadows
-// void RayTracedRenderer::initialiseLightArray(glm::vec3 lightPosition, float offset,int numberOfLights) {
-// 	glm::vec3 left = lightPositiion - glm::vec3(offset,0.0,0.0)
-// 	glm::vec3 right(0.8,0.8,0.0);
-// 	glm::vec3 back(0.0,0.8,-0.8);
-// 	glm::vec3 front(0.0,0.8,0.8);
-//
-// 	// Negative numbers cannot be perfect squares.
-// 	if (numberOfLights > 1) { // number of lights per side of square --> and this is for non single lights
-// 		if (numberOfLights % 2 == 0) numberOfLights += 1; //always using odd to have neat centre point.
-// 		int halfLights = (numberOfLights - 1)/ 2;
-//
-// 		for
-//
-//
-//
-// 		utilityFunctions::interpolateThreeElementValues(lightPosition, lightPosition, halfLights);
-//
-//
-// 	}
-//}
-//
-// Colour RayTracedRenderer::castSoftShadows(glm::vec3 lightPosition, RayTriangleIntersection intersection, float brightness, float minBrightness,Colour intensityAdjustedColour) {
-//
-//
-//
-//
-// 	return intensityAdjustedColour;
-// }
+	return Colour(intersection.intersectedTriangle.colour.red*finBrightness,
+							intersection.intersectedTriangle.colour.green*finBrightness, intersection.intersectedTriangle.colour.blue*finBrightness);
+
+}
+
+ //code to add soft shadows
+ void RayTracedRenderer::initialiseLightArray(glm::vec3 lightPosition, int numberOfLights) {
+
+	// range of light offset: 0.2 to -0.2 on x axis and z axis --> move object not light
+	glm::vec3 lightTopLeft = lightPosition - glm::vec3(0.2, 0.0, 0.2);
+	float lightWidth = 0.4;
+
+	if (numberOfLights % 2 == 0) numberOfLights = numberOfLights + 1;
+	lightArray.resize(numberOfLights*numberOfLights);
+
+	// 0 from top left t
+	std::vector<float> offsets = utilityFunctions::interpolateSingleFloats(0.0,lightWidth, numberOfLights);
+
+	for (int index = 0; index < (numberOfLights*numberOfLights); index++) {
+		int y = index / numberOfLights;
+		int x = index % numberOfLights;
+		int light = y * numberOfLights + x;
+		glm::vec3 intLightPos = lightTopLeft + glm::vec3(offsets[x], 0.0, offsets[y]);
+		lightArray[light] = intLightPos;
+	}
+}
+
+
 
 // what happens if no intersection?? --> that's why validation.
 RayTriangleIntersection RayTracedRenderer::getClosestIntersection(glm::vec3 rayDirection, glm::vec3 rayOrigin, std::vector<ModelTriangle> triangles) { //ray Origin is camera or light

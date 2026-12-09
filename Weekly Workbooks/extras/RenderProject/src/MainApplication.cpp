@@ -114,7 +114,7 @@ void handleEvent(SDL_Event event, DrawingWindow &window) {
 			rayTracedRenderer.enableEnvMap = !rayTracedRenderer.enableEnvMap;
 		}
 		else if (event.key.keysym.sym == SDLK_h) {
-			rayTracedRenderer.hardShadows = !rayTracedRenderer.hardShadows; // toggle between hard and oft
+            rayTracedRenderer.useSoftShadows = !rayTracedRenderer.useSoftShadows;
 		}
 		else if (event.key.keysym.sym == SDLK_w) {
 			lightPosition += glm::vec3(0.0, 0.1, 0.0);
@@ -166,23 +166,21 @@ int main(int argc, char *argv[]) {
 
 	float scaleFactor = 0.35;
 
-	// utilityFunctions::loadModel(bunnyObj, bunnyMat, triangles, colourPalette, 0.3,1,models); // bunny can't orbit in rasteriser.
-	utilityFunctions::loadModel(sphereObj, sphereMat, triangles, colourPalette, 0.5,1,models);
-	// utilityFunctions::loadModel(objFile, matFile, triangles, colourPalette, scaleFactor,2,models);
-	// utilityFunctions::loadModel(tallFile, matFile, triangles, colourPalette, scaleFactor,3,models);
-	// utilityFunctions::loadModel(shortFile, matFile, triangles, colourPalette, scaleFactor,4,models);
+	utilityFunctions::loadModel(bunnyObj, bunnyMat, triangles, colourPalette, 0.3,1,models); // bunny can't orbit in rasteriser.
+	utilityFunctions::loadModel(sphereObj, sphereMat, triangles, colourPalette, 0.35,1,models);
+	utilityFunctions::loadModel(objFile, matFile, triangles, colourPalette, scaleFactor,2,models);
+	utilityFunctions::loadModel(tallFile, matFile, triangles, colourPalette, scaleFactor,3,models);
+	utilityFunctions::loadModel(shortFile, matFile, triangles, colourPalette, scaleFactor,4,models);
 
-	// models[0].applyOffset(glm::vec3(0.0f,-0.1f,0.1f));
-	models[0].applyOffset(glm::vec3(0.0f, -0.8f, 0.4f));
+	models[0].applyOffset(glm::vec3(0.0f,-0.1f,0.1f));
+	models[1].applyOffset(glm::vec3(-0.4f, -1.1f, 0.2f));
 	// models[4].applyOffset(glm::vec3(0.1f, 0.0f, 0.0f));
 
 	models[0].setGourardShade(true);//  gourard looks strange on bunny at some points --> maybe expected but phong looks better.
 	models[0].setPhongShade(true);
-	// models[1].setGourardShade(true);
-	// models[1].setPhongShade(true);
-	// models[0].setApplyReflection(true);
-	models[0].setApplyReflection(true);
-
+	models[1].setGourardShade(true);
+	models[1].setPhongShade(true);
+	models[1].setApplyReflection(true);
 
 	std::string texture = "../src/models/cornellBox/texture.ppm";
 	std::string environment = "../src/envs/tree.ppm";
