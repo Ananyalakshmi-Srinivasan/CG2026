@@ -189,6 +189,78 @@ int main(int argc, char *argv[]) {
 	while (true) { // forever loop
 		// We MUST poll for events - otherwise the window will freeze !
 		if (window.pollForInputEvents(event)) handleEvent(event, window);
+		if (frameCounter <stillFrame) {
+			currentRenderer = &rasterisedRenderer;
+		}
+		else if (frameCounter < flyThroughFrames) {
+			currentRenderer = &rayTracedRenderer;
+			if (cameraPosition.z >= 1.5) cameraPosition= utilityFunctions::translateCameraPosition(cameraPosition,glm::vec3(0.0,0.0,-0.02));
+		}
+		else if (frameCounter < turnLeftFrames ) {
+			// float angle = 0.05;
+			glm::mat3 panMatrix = utilityFunctions::panMatrix(0.008);
+			cameraOrientation = utilityFunctions::rotateOrientation(panMatrix, cameraOrientation);
+		}
+		else if (frameCounter < turnRightFrames) {
+			glm::vec3 changeVectorX(0.008f,0.0f,0.0f);
+			glm::vec3 changeVectorZ(0.0f,0.0f,0.008f);
+
+			if (lightPosition.x >= 0.6) changeVectorX = glm::vec3(-0.008f, 0.0f, -0.0f);
+			if (lightPosition.z >= 0.8) changeVectorZ = glm::vec3(0.0f, 0.0f, -0.008f);
+			if (lightPosition.x <= -0.8) changeVectorX = glm::vec3(0.008f, 0.0f, 0.0f);
+			if (lightPosition.z <= -0.8) changeVectorZ = glm::vec3(0.0f, 0.0f, 0.008f);
+
+			lightPosition += changeVectorX + changeVectorZ;
+			glm::mat3 panMatrix = utilityFunctions::panMatrix(-0.008);
+			rayTracedRenderer.gourardShade = true;
+			cameraOrientation = utilityFunctions::rotateOrientation(panMatrix, cameraOrientation);
+		}
+		else if (frameCounter < stillPhong ) {
+			rayTracedRenderer.gourardShade = false;
+			rayTracedRenderer.phongShade = true;
+		}
+		else if (frameCounter < phongShadeFrame) {
+			glm::mat3 rotationMatrix = utilityFunctions::panMatrix(-0.01);
+			cameraPosition = utilityFunctions::orbit(cameraPosition, glm::vec3(0.1,-0.0,0.2),rotationMatrix);
+			cameraOrientation = utilityFunctions::lookAt(cameraPosition, glm::vec3(0.1,-0.0,0.2),cameraOrientation);
+		}
+		else if (frameCounter < reflectionFrame) {
+			glm::mat3 rotationMatrix = utilityFunctions::panMatrix(0.01);
+			cameraPosition = utilityFunctions::orbit(cameraPosition, glm::vec3(0.1,-0.0,0.2),rotationMatrix);
+			cameraOrientation = utilityFunctions::lookAt(cameraPosition, glm::vec3(0.1,-0.0,0.2),cameraOrientation);
+			rayTracedRenderer.enableEnvMap = true;
+			rayTracedRenderer.enableReflection = true;
+		}
+		else if (frameCounter < turnToBackgroundFrame) {
+			glm::mat3 panMatrix = utilityFunctions::panMatrix(-0.01);
+			if (cameraOrientation != cameraFacingBackward) cameraOrientation = utilityFunctions::rotateOrientation(panMatrix, cameraOrientation);
+		}
+		else if (frameCounter < tiltUp) {
+			glm::mat3 tilt = utilityFunctions::tiltMatrix(-0.02);
+			cameraOrientation = utilityFunctions::rotateOrientation(tilt, cameraOrientation);
+		}
+		else if (frameCounter < tiltDown) {
+			glm::mat3 tilt = utilityFunctions::tiltMatrix(0.02);
+			cameraOrientation = utilityFunctions::rotateOrientation(tilt, cameraOrientation);
+		}
+		else if (frameCounter < panBack) {
+			glm::mat3 panMatrix = utilityFunctions::panMatrix(-0.01);
+			if (cameraOrientation != cameraFacesForward) cameraOrientation = utilityFunctions::rotateOrientation(panMatrix, cameraOrientation);
+		}
+		else if (frameCounter < moveBack) {
+			cameraOrientation = cameraFacesForward;
+
+			if (cameraPosition.z < 4.0f) cameraPosition= utilityFunctions::translateCameraPosition(cameraPosition,glm::vec3(0.0,0.0,0.1));
+			lightPosition = glm::vec3(0.0f,0.8f,0.0f);
+
+		} else if (frameCounter< moveRound) {
+			rayTracedRenderer.orbit = true;
+			rayTracedRenderer.lookAt = true;
+		} else {
+			rayTracedRenderer.orbit = false;
+			rayTracedRenderer.lookAt = false;
+		}
+
 		currentRenderer->draw(window);
 
 		/// polling for incoming mouse and keyboard events
