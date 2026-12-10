@@ -201,8 +201,6 @@ std::vector<ModelTriangle> utilityFunctions::readObjFile(std::string filename, s
 				}
 			}
 		}
-	} else {
-
 	}
 
     int modelEndPointer = modelStartPointer + triangleCount -1;

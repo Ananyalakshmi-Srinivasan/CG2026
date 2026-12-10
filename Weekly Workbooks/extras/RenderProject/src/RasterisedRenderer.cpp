@@ -63,24 +63,31 @@ void RasterisedRenderer::draw(DrawingWindow &window) {
 
 	// uint32_t colour = (255 << 24) + (0 << 16) + (255 << 8) + 0; // UNSIGNED INTEGER (THEREFORE, NEGATIVE INTEGER)
 	int triangleColourIndex = 0;
+	if (incrementalDraw) {
 
+		for (int i = 0 ; i < triangleInd; i++) {
+			drawFilledTriangles(wireFrame[i], window, triangleColours[i], zDepthBuffer);
+		}
+	}
 	for (auto&&triangle : wireFrame) {
 		if (drawWireframe) {
 			drawStrokedTriangles(triangle, window, triangleColours[triangleColourIndex], zDepthBuffer);
-			lineDrawing(points[triangleColourIndex*3], normalPoints[triangleColourIndex*3], window, Colour(255,255,255), zDepthBuffer);
-			lineDrawing(points[triangleColourIndex*3+1], normalPoints[triangleColourIndex*3+1], window, Colour(255,255,255), zDepthBuffer);
-			lineDrawing(points[triangleColourIndex*3+2], normalPoints[triangleColourIndex*3+2], window, Colour(255,255,255), zDepthBuffer);
+			//lineDrawing(points[triangleColourIndex*3], normalPoints[triangleColourIndex*3], window, Colour(255,255,255), zDepthBuffer);
+			//lineDrawing(points[triangleColourIndex*3+1], normalPoints[triangleColourIndex*3+1], window, Colour(255,255,255), zDepthBuffer);
+			//lineDrawing(points[triangleColourIndex*3+2], normalPoints[triangleColourIndex*3+2], window, Colour(255,255,255), zDepthBuffer);
 
 		} // if 1 draws wireframe
 		else { drawFilledTriangles(triangle, window, triangleColours[triangleColourIndex], zDepthBuffer);} // if 2 draws filled.
 		triangleColourIndex++;
 	}
-
-
 }
 
 void RasterisedRenderer::incrementTriangleInd(int increment) {
 	triangleInd += increment;
+}
+
+void RasterisedRenderer::setTriangleInd(int index) {
+	triangleInd = index;
 }
 void RasterisedRenderer::resetTriangleInd() {
 	triangleInd = 0;
@@ -93,16 +100,6 @@ void RasterisedRenderer::setDrawWireframe(bool isItWireframe) {
 CanvasPoint RasterisedRenderer::projectVertexOntoCanvasPoint(glm::vec3 cameraPosition, glm::mat3 cameraOrientation, float focalLength, glm::vec3 vertexPosition, DrawingWindow &window) {
 
 	CanvasPoint twoDPoint;
-
-
-	 // set twoDPoint to out of bound value for just orbit because when --> got rid off because o toggle activates orbit and lookAt.
-	 // orbiting: if z is between these values  model not in frame and u and v become massive.
-	  // if (!lookAt && cameraPosition.z>0.0 && cameraPosition.z<1.0) {
-	  // 	return CanvasPoint(-1,-1);}
-	  // if (!lookAt && cameraPosition.z<0.0) {
-	  // 	return CanvasPoint(-1,-1);
-	  // }
-
 	// convert from model coordinate system to camera coordinate system. --> camera is origin.
 	// model vertices relative to the centre of the room
 	float imagePlaneScaling = 160.0;

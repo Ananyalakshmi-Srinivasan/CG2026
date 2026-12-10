@@ -1,7 +1,7 @@
 mtllib cornell-box.mtl
 
 o short_box
-usemtl Red
+usemtl Green
 v 1.480989 -1.088751 2.155087
 v 1.960989 -1.090025 0.55508804
 v 0.38098902 -1.0903989 0.085088015

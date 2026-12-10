@@ -40,6 +40,9 @@ glm::vec3 up(0.0f, 1.0f, 0.0f);
 glm::vec3 right(1.0f, 0.0f, 0.0f);
 glm::vec3 forward(0.0f, 0.0f, -1.0f);
 glm::mat3 cameraOrientation(right, up, forward);
+glm::mat3 cameraFacingBackward(glm::vec3(1.0f, 0.0f, 0.0f),glm::vec3(0.0f, 1.0f, 0.0f),glm::vec3(0.0f, 0.0f, 1.0f));
+glm::mat3 cameraFacesForward(glm::vec3(1.0f, 0.0f, 0.0f),glm::vec3(0.0f, 1.0f, 0.0f),glm::vec3(0.0f, 0.0f, -1.0f));
+
 TextureMap textureMap;
 TextureMap envMap;
 
@@ -57,34 +60,34 @@ Renderer* currentRenderer = &rayTracedRenderer; // pointer to current renderer
 void handleEvent(SDL_Event event, DrawingWindow &window) {
 	if (event.type == SDL_KEYDOWN) {
 		if (event.key.keysym.sym == SDLK_LEFT) {
-			glm::vec3 translationVector(-1.0, 0.0, 0.0);
+			glm::vec3 translationVector(-0.1, 0.0, 0.0);
 			cameraPosition = utilityFunctions::translateCameraPosition(cameraPosition, translationVector);
 		}
 		else if (event.key.keysym.sym == SDLK_RIGHT) {
-			glm::vec3 translationVector(1.0, 0.0, 0.0);
+			glm::vec3 translationVector(0.1, 0.0, 0.0);
 			cameraPosition = utilityFunctions::translateCameraPosition(cameraPosition, translationVector);
 		}
 		else if (event.key.keysym.sym == SDLK_UP) {
-			glm::vec3 translationVector(0.0, 1.0, 0.0);
+			glm::vec3 translationVector(0.0, 0.1, 0.0);
 			cameraPosition = utilityFunctions::translateCameraPosition(cameraPosition, translationVector);
 		}
 		else if (event.key.keysym.sym == SDLK_DOWN) {
-			glm::vec3 translationVector(0.0, -1.0, 0.0);
+			glm::vec3 translationVector(0.0, -0.1, 0.0);
 		    cameraPosition = utilityFunctions::translateCameraPosition(cameraPosition, translationVector);
 		} else if (event.key.keysym.sym == SDLK_MINUS) {
-			glm::vec3 translationVector(0.0, 0.0, -1.0);
+			glm::vec3 translationVector(0.0, 0.0, -0.1);
 			cameraPosition = utilityFunctions::translateCameraPosition(cameraPosition, translationVector);
 		}
 		else if (event.key.keysym.sym == SDLK_EQUALS) {
-			glm::vec3 translationVector(0.0, 0.0, 1.0);
+			glm::vec3 translationVector(0.0, 0.0, 0.1);
 			cameraPosition = utilityFunctions::translateCameraPosition(cameraPosition, translationVector);
 		}
 		else if (event.key.keysym.sym == SDLK_COMMA) {
-			glm::mat3 rotate = utilityFunctions::panMatrix(-0.1);
+			glm::mat3 rotate = utilityFunctions::rollMatrix(-0.02);
 			cameraOrientation = utilityFunctions::rotateOrientation(rotate, cameraOrientation);
 		}
 		else if (event.key.keysym.sym == SDLK_PERIOD) {
-			glm::mat3 rotate = utilityFunctions::panMatrix(0.1);
+			glm::mat3 rotate = utilityFunctions::rollMatrix(0.02);
 			cameraOrientation = utilityFunctions::rotateOrientation(rotate, cameraOrientation);
 		}
 		else if (event.key.keysym.sym == SDLK_o) {
@@ -103,13 +106,6 @@ void handleEvent(SDL_Event event, DrawingWindow &window) {
 		else if (event.key.keysym.sym == SDLK_r) {
 			rayTracedRenderer.enableReflection = !rayTracedRenderer.enableReflection;
 		}
-		else if (event.key.keysym.sym == SDLK_f) { // allows you to draw one triangle at a time at key press.
-			// if (triangleInd < triangles.size()) { // wireframe size not necessarily size of obj. --> address this.
-			// 	rasterisedRenderer.incrementTriangleInd(1);
-			// } else { // resets triangle counter to 0.
-			// 	triangleInd = 0;
-			// 	rasterisedRenderer.resetTriangleInd();
-			// }
 		} else if (event.key.keysym.sym == SDLK_e) {
 			rayTracedRenderer.enableEnvMap = !rayTracedRenderer.enableEnvMap;
 		}
@@ -117,24 +113,32 @@ void handleEvent(SDL_Event event, DrawingWindow &window) {
             rayTracedRenderer.useSoftShadows = !rayTracedRenderer.useSoftShadows;
 		}
 		else if (event.key.keysym.sym == SDLK_w) {
-			lightPosition += glm::vec3(0.0, 0.1, 0.0);
-		} else if (event.key.keysym.sym == SDLK_a) {
-			lightPosition += glm::vec3(-0.1, 0.0, 0.0);
-		} else if (event.key.keysym.sym == SDLK_s) { // change this for orientation changes
-			lightPosition += glm::vec3(0.0, -0.1, 0.0);
-		} else if (event.key.keysym.sym == SDLK_d) {
-			lightPosition += glm::vec3(0.1, 0.0, 0.0);
-		} else if (event.key.keysym.sym == SDLK_b) {
-			lightPosition += glm::vec3(0.0, 0.0, -0.1);
-		} else if (event.key.keysym.sym == SDLK_z) {
-			lightPosition += glm::vec3(0.0, 0.0, 0.1);
+			glm::mat3 rotate = utilityFunctions::tiltMatrix(-0.02);
+			cameraOrientation = utilityFunctions::rotateOrientation(rotate, cameraOrientation);
 		}
-
+	  else if (event.key.keysym.sym == SDLK_a) {
+	  	glm::mat3 rotate = utilityFunctions::panMatrix(0.02);
+	  	cameraOrientation = utilityFunctions::rotateOrientation(rotate, cameraOrientation);
+		}
+	     else if (event.key.keysym.sym == SDLK_s) { // change this for orientation changes
+			glm::mat3 rotate = utilityFunctions::tiltMatrix(0.02);
+			cameraOrientation = utilityFunctions::rotateOrientation(rotate, cameraOrientation);
+	     }
+		else if (event.key.keysym.sym == SDLK_d) {
+			glm::mat3 rotate = utilityFunctions::panMatrix(-0.02);
+			cameraOrientation = utilityFunctions::rotateOrientation(rotate, cameraOrientation);
+		}
 		else if (event.key.keysym.sym == SDLK_1) {
+			rayTracedRenderer.enableEnvMap = false;
+			rayTracedRenderer.enableReflection = false;
+
 			currentRenderer = &rasterisedRenderer; // switches renderer to rasterised.
 			rasterisedRenderer.setDrawWireframe(true); // sets draw wureframe boolean to true.
 		}
 		else if (event.key.keysym.sym == SDLK_2) {
+			rayTracedRenderer.enableEnvMap = false;
+			rayTracedRenderer.enableReflection = false;
+
 			currentRenderer = &rasterisedRenderer;
 			rasterisedRenderer.setDrawWireframe(false);
 		}
@@ -149,7 +153,7 @@ void handleEvent(SDL_Event event, DrawingWindow &window) {
 		}
 		else if (event.key.keysym.sym == SDLK_RETURN) window.toggleFullscreen();
 	}
-}
+
 
 int main(int argc, char *argv[]) {
 	SDL_Event event;
@@ -172,8 +176,8 @@ int main(int argc, char *argv[]) {
 	utilityFunctions::loadModel(shortFile, matFile, triangles, colourPalette, scaleFactor,4,models);
 
 	// models[0].applyOffset(glm::vec3(0.0f,-0.1f,0.1f));
-	models[0].applyOffset(glm::vec3(-0.4f, -1.1f, 0.2f));
-	// models[4].applyOffset(glm::vec3(0.1f, 0.0f, 0.0f));
+	models[0].applyOffset(glm::vec3(0.4f, -0.5f, 0.2f));
+	models[3].applyOffset(glm::vec3(0.1f, 0.0f, 0.0f));
 
 	models[0].setGourardShade(true);//  gourard looks strange on bunny at some points --> maybe expected but phong looks better.
 	models[0].setPhongShade(true);
@@ -191,100 +195,120 @@ int main(int argc, char *argv[]) {
 	// const int FPS = 60;
 	const int fps = 30;
 
-	const int stillFrame = fps *2;
-	// const int buildFrames = FPS * triangles.size() +1;   // wireframe builds up
-	// const int fillFrames  = FPS * 2;    // wireframe -> filled
-	// const int orbitFrames = FPS * 21;    // filled, orbiting
-	const int flyThroughFrames =  stillFrame+fps*5;
-	const int turnLeftFrames = flyThroughFrames + fps*2;
-	const int turnRightFrames = turnLeftFrames+2.2*fps;
-	const int stillPhong= turnRightFrames+(10*fps);
+	// all of these are set up for fast rendering --> I used different multipliers for video.
+	// (each multiplier for raytracer was 4 times bigger and angles / translations used were 4 times smaller)
+	const int buildFrames = 1+triangles.size();
+	const int fillFrames  = buildFrames + fps * 2;  // holds filled frames
+	const int orbitFrames = fillFrames+ fps * 21;
+	//ray tracer frames
+	const int ceaseOrbitFrame = orbitFrames + fps * 0.05; //holds ceased orbit
+	const int flyThroughFrames =  ceaseOrbitFrame+fps*0.5;
+	const int turnLeftFrames = flyThroughFrames + fps*0.5;
+	const int turnRightFrames = turnLeftFrames+0.55*fps;
+	const int stillGourard= turnRightFrames+(0.5*fps);
+	const int phongShadeFrame = stillGourard+1*fps;
+	const int reflectionFrame = phongShadeFrame+1*fps;
+	const int turnToBackgroundFrame = reflectionFrame+1*fps;
+	const int tiltUp = turnToBackgroundFrame+0.75*fps;
+	const int tiltDown = tiltUp+0.75*fps;
+	const int panBack = tiltDown+1.25*fps;
+	const int moveBack = panBack+2+2.5*fps;
 
-	const int phongShadeFrame = stillPhong+5*fps;
-	const int reflectionFrame = phongShadeFrame+5*fps;
-	const int turnToBackgroundFrame = reflectionFrame+10*fps;
-	const int tiltUp = turnToBackgroundFrame+3*fps;
-	const int tiltDown = tiltUp+3*fps;
-	const int panBack = tiltDown+5*fps;
-	const int moveBack = panBack+2+5*fps;
-	const int moveForward = moveBack+2+ 5*fps;
-	const int enableSoftShadows = moveForward+10*fps;
 	while (true) { // forever loop
 		// We MUST poll for events - otherwise the window will freeze !
 		if (window.pollForInputEvents(event)) handleEvent(event, window);
-		if (frameCounter <stillFrame) {
-			currentRenderer = &rasterisedRenderer;
-		}
-		else if (frameCounter < flyThroughFrames) {
-			currentRenderer = &rayTracedRenderer;
-			if (cameraPosition.z >= 1.5) cameraPosition= utilityFunctions::translateCameraPosition(cameraPosition,glm::vec3(0.0,0.0,-0.02));
-		}
-		else if (frameCounter < turnLeftFrames ) {
-			// float angle = 0.05;
-			glm::mat3 panMatrix = utilityFunctions::panMatrix(0.008);
-			cameraOrientation = utilityFunctions::rotateOrientation(panMatrix, cameraOrientation);
-		}
-		else if (frameCounter < turnRightFrames) {
-			glm::vec3 changeVectorX(0.008f,0.0f,0.0f);
-			glm::vec3 changeVectorZ(0.0f,0.0f,0.008f);
+		// savingFrames = true;
+		// if (frameCounter <buildFrames)  {
+		//
+		// 	currentRenderer = &rasterisedRenderer;
+		// 	rasterisedRenderer.setDrawWireframe(true);
+		// 	rasterisedRenderer.incrementalDraw = true;
+		// 	if (rasterisedRenderer.triangleInd < triangles.size()-1) {
+		// 		rasterisedRenderer.incrementTriangleInd(1);
+		// 	} else rasterisedRenderer.resetTriangleInd();
+		// } else if (frameCounter <fillFrames) {
+		// 	rasterisedRenderer.setDrawWireframe(false);
+		//
+		// } else if (frameCounter < orbitFrames) {
+		// 	rasterisedRenderer.orbit = true;
+		// } else if (frameCounter < ceaseOrbitFrame) {
+		// 	rasterisedRenderer.orbit = false;
+		// 	lightPosition = glm::vec3(-0.8,0.8,0.0);
+		// 	currentRenderer = &rayTracedRenderer;
+		//
+		// }
+		// else if (frameCounter < flyThroughFrames) {
+		// 	lightPosition = glm::vec3(-0.8,0.8,0.0);
+		// 	currentRenderer = &rayTracedRenderer;
+		// 	if (cameraPosition.z >= 0.1) cameraPosition= utilityFunctions::translateCameraPosition(cameraPosition,glm::vec3(0.0,0.0,-0.1));
+		// }
+		// else if (frameCounter < turnLeftFrames ) {
+		// 	// float angle = 0.05;
+		// 	glm::mat3 panMatrix = utilityFunctions::panMatrix(0.1);
+		// 	cameraOrientation = utilityFunctions::rotateOrientation(panMatrix, cameraOrientation);
+		// }
+		// else if (frameCounter < turnRightFrames) {
+		// 	glm::vec3 changeVectorX(0.1f,0.0f,0.0f);
+		// 	glm::vec3 changeVectorZ(0.0f,0.0f,0.1f);
+		//
+		// 	if (lightPosition.x >= 0.6) changeVectorX = glm::vec3(-0.1f, 0.0f, -0.0f);
+		// 	if (lightPosition.z >= 0.8) changeVectorZ = glm::vec3(0.0f, 0.0f, -0.1f);
+		// 	if (lightPosition.x <= -0.8) changeVectorX = glm::vec3(0.1f, 0.0f, 0.0f);
+		// 	if (lightPosition.z <= -0.8) changeVectorZ = glm::vec3(0.0f, 0.0f, 0.1f);
+		//
+		// 	lightPosition += changeVectorX + changeVectorZ;
+		// 	glm::mat3 panMatrix = utilityFunctions::panMatrix(-0.1);
+		// 	rayTracedRenderer.gourardShade = true;
+		// 	cameraOrientation = utilityFunctions::rotateOrientation(panMatrix, cameraOrientation);
+		// }
+		// else if (frameCounter < stillGourard ) {
+		// 	rayTracedRenderer.gourardShade = true;
+		// }
+		// else if (frameCounter < phongShadeFrame) {
+		// 	rayTracedRenderer.phongShade = true;
+		// 	glm::mat3 rotationMatrix = utilityFunctions::panMatrix(-0.1);
+		// 	cameraPosition = utilityFunctions::orbit(cameraPosition, glm::vec3(0.1,-0.0,0.2),rotationMatrix);
+		// 	cameraOrientation = utilityFunctions::lookAt(cameraPosition, glm::vec3(0.1,-0.0,0.2),cameraOrientation);
+		// }
+		// else if (frameCounter < reflectionFrame) {
+		// 	glm::mat3 rotationMatrix = utilityFunctions::panMatrix(0.1);
+		// 	cameraPosition = utilityFunctions::orbit(cameraPosition, glm::vec3(0.1,-0.0,0.2),rotationMatrix);
+		// 	cameraOrientation = utilityFunctions::lookAt(cameraPosition, glm::vec3(0.1,-0.0,0.2),cameraOrientation);
+		// 	rayTracedRenderer.enableEnvMap = true;
+		// 	rayTracedRenderer.enableReflection = true;
+		// }
+		// else if (frameCounter < turnToBackgroundFrame) {
+		// 	glm::mat3 panMatrix = utilityFunctions::panMatrix(-0.1);
+		// 	if (cameraOrientation != cameraFacingBackward) cameraOrientation = utilityFunctions::rotateOrientation(panMatrix, cameraOrientation);
+		// }
+		// else if (frameCounter < tiltUp) {
+		// 	glm::mat3 tilt = utilityFunctions::tiltMatrix(-0.05);
+		// 	cameraOrientation = utilityFunctions::rotateOrientation(tilt, cameraOrientation);
+		// }
+		// else if (frameCounter < tiltDown) {
+		// 	glm::mat3 tilt = utilityFunctions::tiltMatrix(0.05);
+		// 	cameraOrientation = utilityFunctions::rotateOrientation(tilt, cameraOrientation);
+		// }
+		// else if (frameCounter < panBack) {
+		// 	glm::mat3 panMatrix = utilityFunctions::panMatrix(-0.1);
+		// 	if (cameraOrientation != cameraFacesForward) cameraOrientation = utilityFunctions::rotateOrientation(panMatrix, cameraOrientation);
+		// }
+		// else if (frameCounter < moveBack) {
+		// 	cameraOrientation = cameraFacesForward;
+		//
+		// 	if (cameraPosition.z < 4.0f) cameraPosition= utilityFunctions::translateCameraPosition(cameraPosition,glm::vec3(0.0,0.0,0.02));
+		// 	lightPosition = glm::vec3(0.0f,0.8f,0.0f);
+		//
+		// }  else {
+		// 	rayTracedRenderer.useSoftShadows = true;
+		// }
 
-			if (lightPosition.x >= 0.6) changeVectorX = glm::vec3(-0.008f, 0.0f, -0.0f);
-			if (lightPosition.z >= 0.8) changeVectorZ = glm::vec3(0.0f, 0.0f, -0.008f);
-			if (lightPosition.x <= -0.8) changeVectorX = glm::vec3(0.008f, 0.0f, 0.0f);
-			if (lightPosition.z <= -0.8) changeVectorZ = glm::vec3(0.0f, 0.0f, 0.008f);
 
-			lightPosition += changeVectorX + changeVectorZ;
-			glm::mat3 panMatrix = utilityFunctions::panMatrix(-0.008);
-			rayTracedRenderer.gourardShade = true;
-			cameraOrientation = utilityFunctions::rotateOrientation(panMatrix, cameraOrientation);
-		}
-		else if (frameCounter < stillPhong ) {
-			rayTracedRenderer.gourardShade = false;
-			rayTracedRenderer.phongShade = true;
-		}
-		else if (frameCounter < phongShadeFrame) {
-			glm::mat3 rotationMatrix = utilityFunctions::panMatrix(-0.01);
-			cameraPosition = utilityFunctions::orbit(cameraPosition, glm::vec3(0.1,-0.0,0.2),rotationMatrix);
-			cameraOrientation = utilityFunctions::lookAt(cameraPosition, glm::vec3(0.1,-0.0,0.2),cameraOrientation);
-		}
-		else if (frameCounter < reflectionFrame) {
-			glm::mat3 rotationMatrix = utilityFunctions::panMatrix(0.01);
-			cameraPosition = utilityFunctions::orbit(cameraPosition, glm::vec3(0.1,-0.0,0.2),rotationMatrix);
-			cameraOrientation = utilityFunctions::lookAt(cameraPosition, glm::vec3(0.1,-0.0,0.2),cameraOrientation);
-			rayTracedRenderer.enableEnvMap = true;
-			rayTracedRenderer.enableReflection = true;
-		}
-		else if (frameCounter < turnToBackgroundFrame) {
-			glm::mat3 panMatrix = utilityFunctions::panMatrix(-0.01);
-			if (cameraOrientation != cameraFacingBackward) cameraOrientation = utilityFunctions::rotateOrientation(panMatrix, cameraOrientation);
-		}
-		else if (frameCounter < tiltUp) {
-			glm::mat3 tilt = utilityFunctions::tiltMatrix(-0.02);
-			cameraOrientation = utilityFunctions::rotateOrientation(tilt, cameraOrientation);
-		}
-		else if (frameCounter < tiltDown) {
-			glm::mat3 tilt = utilityFunctions::tiltMatrix(0.02);
-			cameraOrientation = utilityFunctions::rotateOrientation(tilt, cameraOrientation);
-		}
-		else if (frameCounter < panBack) {
-			glm::mat3 panMatrix = utilityFunctions::panMatrix(-0.01);
-			if (cameraOrientation != cameraFacesForward) cameraOrientation = utilityFunctions::rotateOrientation(panMatrix, cameraOrientation);
-		}
-		else if (frameCounter < moveBack) {
-			cameraOrientation = cameraFacesForward;
 
-			if (cameraPosition.z < 4.0f) cameraPosition= utilityFunctions::translateCameraPosition(cameraPosition,glm::vec3(0.0,0.0,0.1));
-			lightPosition = glm::vec3(0.0f,0.8f,0.0f);
 
-		} else if (frameCounter< moveRound) {
-			rayTracedRenderer.orbit = true;
-			rayTracedRenderer.lookAt = true;
-		} else {
-			rayTracedRenderer.orbit = false;
-			rayTracedRenderer.lookAt = false;
-		}
 
 		currentRenderer->draw(window);
+		frameCounter++;
 
 		/// polling for incoming mouse and keyboard events
 		// In C++ we can't use "." notation for dynamic dispatch, so we have to use -> instead :o(
@@ -292,13 +316,14 @@ int main(int argc, char *argv[]) {
 		window.renderFrame(); // renders the memory buffers
 
 		if(savingFrames) { /// check if file open fails at draw window. -- fresh build before saving frames.
-			std::string paddedCounter = std::to_string(frameCounter);
+			std::string paddedCounter = std::to_string(savedFrameCounter);
 			while(paddedCounter.length() < 6) paddedCounter = "0" + paddedCounter;
 			// Use whichever image file format works best on your platform (comment out the one you don't need)
 			window.savePPM("../saved-frames", paddedCounter + ".ppm");
 			// std::cout << std::__fs::filesystem::current_path() << std::endl;
 			// window.saveBMP("../saved-frames", paddedCounter + ".bmp");
-			frameCounter++;
+			savedFrameCounter++;
 		}
 	}
 }
+

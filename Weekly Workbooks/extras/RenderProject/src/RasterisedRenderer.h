@@ -22,8 +22,9 @@ class RasterisedRenderer: public Renderer {
       const std::vector<ModelTriangle>& triangles;
       const std::vector<Model>& models;
       std::vector<float>& zDepthBuffer;
-      int triangleInd;
+      int triangleInd = 0;
       bool drawWireframe;
+      bool incrementalDraw = false;
       bool orbit;
       bool lookAt;
       const double PI = 3.141592653589793;
@@ -34,6 +35,9 @@ class RasterisedRenderer: public Renderer {
 
       //debugging functions --> used to draw each model triangle one after another.
       void incrementTriangleInd(int increment);
+
+      void setTriangleInd(int index);
+
       void setDrawWireframe(bool drawWireframe);
 
       void resetTriangleInd();

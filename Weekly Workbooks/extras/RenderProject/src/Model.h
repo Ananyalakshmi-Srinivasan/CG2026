@@ -19,7 +19,7 @@ class Model {
       std::vector<ModelTriangle>& triangles; // stores the triangles for it
       std::vector<Colour> colours;
       int modelStartPointer; // stores the index at which this model starts
-      int modelEndPointer; // stores the index at which this model starts
+      int modelEndPointer; // stores the index at which this model end
 
       int countTriangles; //total triangles in the model.
       bool reflectModel; // turns reflection on for just this model
