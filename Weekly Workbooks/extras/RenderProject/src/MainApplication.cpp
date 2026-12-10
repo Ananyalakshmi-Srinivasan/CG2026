@@ -186,6 +186,29 @@ int main(int argc, char *argv[]) {
 	textureMap = TextureMap(texture);
 	envMap = TextureMap(environment);
 
+	int savedFrameCounter = 0;
+
+	// const int FPS = 60;
+	const int fps = 30;
+
+	const int stillFrame = fps *2;
+	// const int buildFrames = FPS * triangles.size() +1;   // wireframe builds up
+	// const int fillFrames  = FPS * 2;    // wireframe -> filled
+	// const int orbitFrames = FPS * 21;    // filled, orbiting
+	const int flyThroughFrames =  stillFrame+fps*5;
+	const int turnLeftFrames = flyThroughFrames + fps*2;
+	const int turnRightFrames = turnLeftFrames+2.2*fps;
+	const int stillPhong= turnRightFrames+(10*fps);
+
+	const int phongShadeFrame = stillPhong+5*fps;
+	const int reflectionFrame = phongShadeFrame+5*fps;
+	const int turnToBackgroundFrame = reflectionFrame+10*fps;
+	const int tiltUp = turnToBackgroundFrame+3*fps;
+	const int tiltDown = tiltUp+3*fps;
+	const int panBack = tiltDown+5*fps;
+	const int moveBack = panBack+2+5*fps;
+	const int moveForward = moveBack+2+ 5*fps;
+	const int enableSoftShadows = moveForward+10*fps;
 	while (true) { // forever loop
 		// We MUST poll for events - otherwise the window will freeze !
 		if (window.pollForInputEvents(event)) handleEvent(event, window);
