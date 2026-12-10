@@ -164,8 +164,8 @@ int main(int argc, char *argv[]) {
 	std::string shortFile = "../src/models/cornellBox/short-box.obj";
 	std::string sphereObj = "../src/models/sphere/sphere.obj";
 	std::string sphereMat = "../src/models/sphere/sphere.mtl";
-	std::string bunnyObj = "../src/models/bunny/bunny.obj";
-	std::string bunnyMat = "../src/models/bunny/bunny.mtl";
+	// std::string bunnyObj = "../src/models/bunny/bunny.obj";
+	// std::string bunnyMat = "../src/models/bunny/bunny.mtl";
 
 	float scaleFactor = 0.35;
 
